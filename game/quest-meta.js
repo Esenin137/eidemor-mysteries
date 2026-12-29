@@ -29,17 +29,19 @@ export const SPEAKERS = {
 
 export const ITEM_ART = {
   'яблочная пастила': 'sweets_trolley.jpg',
+  'лавандовый шарф': 'lavender_scarf.jpg',
   'лиловая шишка': 'pinecone.jpg',
-  'бумажка с золотой печатью': 'kartochka.png',
-  'склянка озёрной воды': 'lake.jpg',
-  'щепотка серебряной соли': 'kamen.jpeg',
-  'медальон с вырезанной лисой': 'lisenok.jpeg',
+  'бумажка с золотой печатью': 'golden_seal_paper.jpg',
+  'склянка озёрной воды': 'water_vial.jpg',
+  'щепотка серебряной соли': 'silver_salt.jpg',
+  'медальон с вырезанной лисой': 'fox_medallion.jpg',
   'латунная шестерёнка': 'gears.jpg',
-  'компас времени': 'kulon.jpeg',
-  'совиное перо': 'av_unk.jpg',
+  'компас времени': 'time_compass.jpg',
+  'тренировочная перчатка': 'training_glove.jpg',
+  'совиное перо': 'owl_feather.jpg',
   'ржавый ключ с вензелем «О»': 'klyuch.jpg',
-  'схема лестниц': 'shemanot.jpg',
-  'серебряная пуговица с совой': 'bulavka.jpg',
+  'схема лестниц': 'stairs_diagram.jpg',
+  'серебряная пуговица с совой': 'owl_button.jpg',
 };
 
 export const CLUE_THREADS = {
@@ -56,7 +58,7 @@ export const CLUES = {
     thread: 'whisper',
     title: 'Шёпот в замёрзшем вагоне',
     summary: 'Иней на полу сложил слово «Скоро», а холод тянул из пустого последнего купе.',
-    image: 'train.jpg',
+    image: 'train_friends.jpg',
   },
   clue_cold_frost: {
     id: 'clue_cold_frost',
@@ -70,14 +72,14 @@ export const CLUES = {
     thread: 'whisper',
     title: 'След с тремя когтями',
     summary: 'На инее видны маленькие лисьи следы — но ровно с тремя коготками.',
-    image: 'lisenok.jpeg',
+    image: 'frost_tracks.jpg',
   },
   clue_door_early: {
     id: 'clue_door_early',
     thread: 'whisper',
     title: 'Предупреждение на листке',
     summary: 'Записка написана вашим почерком чернилами из серебряной соли: «Он лжёт про дверь».',
-    image: 'zapiska.jpeg',
+    image: 'library_note.jpg',
   },
   clue_stairs_rule: {
     id: 'clue_stairs_rule',
@@ -91,14 +93,14 @@ export const CLUES = {
     thread: 'seventh',
     title: 'Пустота в хрониках',
     summary: 'В 400-страничной «Истории замка» нет ни одного абзаца о седьмом этаже.',
-    image: 'dnevnik.jpg',
+    image: 'elsa_chronicle.jpg',
   },
   clue_orvin_button: {
     id: 'clue_orvin_button',
     thread: 'seventh',
     title: 'Реликвия ночного коридора',
     summary: 'За гобеленом кто-то оставил знак с вензелем «О» или гербом совы.',
-    image: 'bulavka.jpg',
+    image: 'owl_button.jpg',
   },
   clue_letter_e: {
     id: 'clue_letter_e',
@@ -119,7 +121,7 @@ export const CLUES = {
     thread: 'elm',
     title: 'Деревянная лисичка',
     summary: 'Среди игрушек ученика лежит резная лисичка с тремя коготками на лапе.',
-    image: 'lisenok.jpeg',
+    image: 'wooden_fox_toy.jpg',
   },
   clue_memory_echo: {
     id: 'clue_memory_echo',
@@ -133,14 +135,14 @@ export const CLUES = {
     thread: 'renn',
     title: 'Тетрадь снов Ренн',
     summary: 'На смятых листках башня с падающей точкой и фраза «лёд помнит имя».',
-    image: 'listok.png',
+    image: 'dream_sketch.jpg',
   },
   clue_elsa_chronicle: {
     id: 'clue_elsa_chronicle',
     thread: 'renn',
     title: 'Вырванная страница Эльзы',
     summary: 'Эльза Ренн не была жертвой — она пропала в ночь на башне, а финал хроники вырван.',
-    image: 'reestr.jpeg',
+    image: 'elsa_chronicle.jpg',
   },
   clue_pendant_chill: {
     id: 'clue_pendant_chill',
@@ -161,14 +163,14 @@ export const CLUES = {
     thread: 'time',
     title: 'Закон заморозки',
     summary: 'Надпись у шестерён: «Время нельзя остановить, его можно лишь заморозить».',
-    image: 'gears.jpg',
+    image: 'ice_plaque.jpg',
   },
   clue_reverse_notes: {
     id: 'clue_reverse_notes',
     thread: 'time',
     title: 'Обратная мелодия',
     summary: 'Узор на раме портрета — это нотная строка; её нужно проиграть задом наперёд.',
-    image: 'shemanot.jpg',
+    image: 'frame_runes.jpg',
   },
 };
 
@@ -231,11 +233,11 @@ export const HOTSPOTS = {
     { x: 18, y: 52, label: 'Тёплая лампа', text: 'Лампа на полке мягко освещает мансарду. Снизу из кухни тянет корицей и яблочным пирогом бабушки Агаты.', stat: 'kind' },
   ],
   pr1: [
-    { x: 50, y: 45, label: 'Сургучная печать', clue: 'clue_hourglass_seal', text: 'На плотном конверте блестит сургучная печать с гербом совы и тонким узором песочных часов. Письмо явно не из обычной почты.', stat: 'wit', stageImage: 'kartochka.png', stageCaption: 'Письмо с сургучной печатью' },
+    { x: 50, y: 45, label: 'Сургучная печать', clue: 'clue_hourglass_seal', text: 'На плотном конверте блестит сургучная печать с гербом совы и тонким узором песочных часов. Письмо явно не из обычной почты.', stat: 'wit', stageImage: 'eidemor_letter.jpg', stageCaption: 'Письмо с сургучной печатью' },
   ],
   pr1b: [
     { x: 25, y: 67, label: 'Чашка бабушки', text: 'Бабушка Агата греет ладони о фарфор: «Не верь тому, кто обещает остановить время. Я видела, чем это кончается».', speaker: 'Бабушка Агата', stageImage: 'kitchen_teacup.jpg', stageCaption: 'Фарфоровая чашка на кухне' },
-    { x: 25, y: 81, label: 'Запечатанный конверт', text: 'Письмо из школы лежит на краю стола. Восковая печать ещё хранит тепло дороги.', clue: 'clue_hourglass_seal', stageImage: 'kartochka.png', stageCaption: 'Письмо с печатью совы' },
+    { x: 25, y: 81, label: 'Запечатанный конверт', text: 'Письмо из школы лежит на краю стола. Восковая печать ещё хранит тепло дороги.', clue: 'clue_hourglass_seal', stageImage: 'eidemor_letter.jpg', stageCaption: 'Письмо с печатью совы' },
   ],
   pr2: [
     { x: 68, y: 52, label: 'Пыльные футляры', text: 'Старые коробки тихо шуршат. Одна сама сдвигается на край полки, словно выбирает вас.', stat: 'brave', stageImage: 'palochka.jpg', stageCaption: 'Первая волшебная палочка' },
@@ -254,84 +256,81 @@ export const HOTSPOTS = {
     { x: 62, y: 28, label: 'Часы и табло', text: 'Обычные рейсы идут по расписанию, а путь до Эйдемора на секунду вспыхивает тёплым золотом на чёрном табло и тут же гаснет — словно только для своих.', stat: 'wit', stageImage: 'station_board.jpg', stageCaption: 'Вокзальные часы и табло' },
   ],
   comp: [
-    { x: 52, y: 22, label: 'Багажная сетка', xIdx: 0, guaranteed: true, stageImage: 'sunduk.png', stageCaption: 'Багаж первокурсника' },
-    { x: 28, y: 66, label: 'Книга Миры', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'dnevnik.jpg', stageCaption: 'Страницы школьной хроники' },
-    { x: 74, y: 58, label: 'Поговорить с друзьями', xIdx: 3 },
+    { x: 13, y: 12, label: 'Багажная сетка', xIdx: 0, guaranteed: true, stageImage: 'lavender_scarf.jpg', stageCaption: 'Забытый лавандовый шарф' },
+    { x: 32, y: 64, label: 'Мира с книгой', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'elsa_chronicle.jpg', stageCaption: '«История замка»' },
+    { x: 84, y: 67, label: 'Тео и Крошка', xIdx: 3, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс и Крошка' },
   ],
   train: [
-    { x: 50, y: 42, label: 'Замёрзшее окно', xIdx: 1, clue: 'clue_whisper_train', stageImage: 'train.jpg', stageCaption: 'Иней на стекле купе' },
-    { x: 22, y: 70, label: 'Поговорить с Тео', xIdx: 0, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс' },
+    { x: 34, y: 34, label: 'Замёрзшее окно', xIdx: 1, clue: 'clue_whisper_train' },
+    { x: 84, y: 67, label: 'Тео и Крошка', xIdx: 0, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс' },
   ],
   castle: [
     { x: 62, y: 32, label: 'Окна башен', xIdx: 1 },
-    { x: 35, y: 72, label: 'Чёрная вода', xIdx: 0, clue: 'clue_whisper_train', stageImage: 'lake.jpg', stageCaption: 'Воды у пристани' },
+    { x: 35, y: 72, label: 'Чёрная вода', xIdx: 0, clue: 'clue_whisper_train', stageImage: 'water_vial.jpg', stageCaption: 'Ледяная вода из озера' },
   ],
   gate: [
-    { x: 30, y: 48, label: 'Каменный кабан', xIdx: 0 },
-    { x: 70, y: 78, label: 'Озёрная вода', xIdx: 2, guaranteed: true, stageImage: 'lake.jpg', stageCaption: 'Озёрная вода' },
+    { x: 33, y: 45, label: 'Каменный кабан', xIdx: 0 },
+    { x: 70, y: 80, label: 'Озёрная влага у пристани', xIdx: 2, guaranteed: true, stageImage: 'water_vial.jpg', stageCaption: 'Склянка озёрной воды' },
   ],
   hat: [
-    { x: 50, y: 22, label: 'Свод созвездий', xIdx: 0 },
-    { x: 52, y: 58, label: 'Рама зеркала', xIdx: 1, clue: 'clue_stairs_rule' },
+    { x: 50, y: 16, label: 'Свод созвездий', xIdx: 0 },
+    { x: 50, y: 54, label: 'Зеркало Былого', xIdx: 1, clue: 'clue_stairs_rule' },
   ],
   hall: [
-    { x: 46, y: 74, label: 'Стол и пудинг', xIdx: 0 },
-    { x: 74, y: 42, label: 'Живые гобелены', xIdx: 1 },
+    { x: 22, y: 81, label: 'Стол и пудинг', xIdx: 0 },
+    { x: 13, y: 46, label: 'Живые гобелены', xIdx: 1 },
   ],
   dorm: [
-    { x: 28, y: 74, label: 'Ваш сундук', xIdx: 0, guaranteed: true, clue: 'clue_hourglass_seal', stageImage: 'sunduk.png', stageCaption: 'Дно сундука первокурсника' },
+    { x: 28, y: 62, label: 'Ваш сундук', xIdx: 0, guaranteed: true, clue: 'clue_hourglass_seal', stageImage: 'golden_seal_paper.jpg', stageCaption: 'Золотая печать песочных часов' },
     { x: 52, y: 36, label: 'Узкое окно', xIdx: 1 },
   ],
   class0: [
     { x: 18, y: 30, label: 'Клетка с совой', xIdx: 0 },
-    { x: 91, y: 46, label: 'Доска', xIdx: 1 },
-    { x: 32, y: 62, label: 'Лиловая шишка', xIdx: 2, guaranteed: true, stageImage: 'pinecone.jpg', stageCaption: 'Лиловая шишка у окна' },
+    { x: 33, y: 36, label: 'Лиловая шишка', xIdx: 2, guaranteed: true, stageImage: 'pinecone.jpg', stageCaption: 'Лиловая шишка у окна' },
   ],
   lib0: [
-    { x: 28, y: 46, label: 'Ближний шкаф', xIdx: 0 },
-    { x: 68, y: 66, label: 'Каталог карточек', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'reestr.jpeg', stageCaption: 'Архивный реестр' },
-    { x: 84, y: 38, label: 'Потайной корешок', lumina: true, text: 'При свете Люмины на торце дальнего шкафа золотится знак песочных часов — шкаф явно открывается!' },
+    { x: 18, y: 50, label: 'Ближний шкаф', xIdx: 0 },
+    { x: 84, y: 42, label: 'Потайной корешок', lumina: true, text: 'При свете Люмины на торце дальнего шкафа золотится знак песочных часов — шкаф явно открывается!' },
   ],
   library: [
-    { x: 50, y: 58, label: 'Записка на столе', clue: 'clue_door_early', text: 'Чернила серебряной соли едва блестят. Почерк подозрительно похож на ваш собственный.', stageImage: 'zapiska.jpeg', stageCaption: 'Записка серебряной солью' },
-    { x: 82, y: 38, label: 'Светящийся корешок', lumina: true, text: 'Корешок книги «О часах без стрелок» пульсирует тёплым светом. За шкафом скрыта круглая комната!' },
+    { x: 50, y: 58, label: 'Записка на столе', clue: 'clue_door_early', text: 'Чернила серебряной соли едва блестят. Почерк подозрительно похож на ваш собственный.', stageImage: 'library_note.jpg', stageCaption: 'Записка серебряной солью' },
+    { x: 82, y: 42, label: 'Светящийся корешок', lumina: true, text: 'Корешок книги «О часах без стрелок» пульсирует тёплым светом. За шкафом скрыта круглая комната!' },
   ],
   fl7: [
-    { x: 50, y: 78, label: 'Пыль на полу', xIdx: 0, guaranteed: true, clue: 'clue_cold_frost' },
-    { x: 24, y: 44, label: 'Холодный факел', xIdx: 1, clue: 'clue_cold_frost', stageImage: 'fakel.jpg', stageCaption: 'Факел с холодным пламенем' },
-    { x: 78, y: 48, label: 'Скрытая метка', lumina: true, clue: 'clue_reverse_notes', text: 'В тепле света на камне проступают четыре ноты — их зеркальное отражение совпадает с узором рамы.', stageImage: 'noty.png', stageCaption: 'Нотная метка на камне' },
+    { x: 50, y: 78, label: 'Пыль на полу', xIdx: 0, guaranteed: true, clue: 'clue_cold_frost', stageImage: 'silver_salt.jpg', stageCaption: 'Щепотка серебряной соли' },
+    { x: 28, y: 56, label: 'Холодный факел', xIdx: 1, clue: 'clue_cold_frost', stageImage: 'fakel.jpg', stageCaption: 'Факел с холодным пламенем' },
+    { x: 78, y: 48, label: 'Скрытая метка', lumina: true, clue: 'clue_reverse_notes', text: 'В тепле света на камне проступают четыре ноты — их зеркальное отражение совпадает с узором рамы.', stageImage: 'frame_runes.jpg', stageCaption: 'Четыре руны на раме' },
   ],
   portrait: [
-    { x: 42, y: 46, label: 'Узор на раме', clue: 'clue_reverse_notes', text: 'Резьба на раме вовсе не случайная: четыре знака выстроены, как нотная строка.', stageImage: 'shemanot.jpg', stageCaption: 'Схема обратной мелодии' },
-    { x: 24, y: 66, label: 'Замороженный край', clue: 'clue_cold_frost', text: 'Из щели за холстом тянет тем же сухим инеем, что затянул окна поезда.', stageImage: 'rama7.jpg', stageCaption: 'Рама на седьмом этаже' },
-    { x: 76, y: 54, label: 'Водяной знак', lumina: true, clue: 'clue_orvin_button', text: 'На полях рамы выжжена маленькая сова с песочными часами — та самая эмблема, что на старой пуговице.', stageImage: 'bulavka.jpg', stageCaption: 'Эмблема совы на раме' },
+    { x: 33, y: 42, label: 'Узор на раме', clue: 'clue_reverse_notes', text: 'Резьба на раме вовсе не случайная: четыре знака выстроены, как нотная строка.', stageImage: 'frame_runes.jpg', stageCaption: 'Четыре руны на раме' },
+    { x: 22, y: 66, label: 'Замороженный край', clue: 'clue_cold_frost', text: 'Из щели за холстом тянет тем же сухим инеем, что затянул окна поезда.', stageImage: 'rama7.jpg', stageCaption: 'Рама на седьмом этаже' },
+    { x: 60, y: 44, label: 'Водяной знак', lumina: true, clue: 'clue_orvin_button', text: 'На полях рамы выжжена маленькая сова с песочными часами — та самая эмблема, что на старой пуговице.', stageImage: 'owl_button.jpg', stageCaption: 'Пуговица с эмблемой совы' },
   ],
   r1: [
-    { x: 42, y: 72, label: 'Смятый листок', xIdx: 0, clue: 'clue_dream_tower', stageImage: 'listok.png', stageCaption: 'Вырванный листок' },
-    { x: 72, y: 46, label: 'Нашивка Марека', xIdx: 1, stageImage: 'av_marek.jpg', stageCaption: 'Марек Колл' },
+    { x: 33, y: 86, label: 'Смятый листок', xIdx: 0, clue: 'clue_dream_tower', stageImage: 'dream_sketch.jpg', stageCaption: 'Рисунок башни в тетради' },
   ],
   r2: [
-    { x: 54, y: 54, label: 'Тетрадь Ренн', clue: 'clue_dream_tower', text: 'Сквозь неровные строки проступает фраза: «Лёд помнит имя. Башня не кончается».', stageImage: 'listok.png', stageCaption: 'Записи из тетради снов' },
+    { x: 33, y: 84, label: 'Тетрадь Ренн', clue: 'clue_dream_tower', text: 'Сквозь неровные строки проступает фраза: «Лёд помнит имя. Башня не кончается».', stageImage: 'dream_sketch.jpg', stageCaption: 'Записи из тетради снов' },
   ],
   r4: [
-    { x: 64, y: 56, label: 'Манекены', xIdx: 1, guaranteed: true },
+    { x: 64, y: 56, label: 'Манекены', xIdx: 1, guaranteed: true, stageImage: 'training_glove.jpg', stageCaption: 'Тренировочная перчатка' },
   ],
   r6: [
-    { x: 70, y: 34, label: 'Совы на перилах', xIdx: 1, guaranteed: true, stageImage: '__RIVAL__', stageCaption: 'Разговор у совятни' },
+    { x: 74, y: 52, label: 'Совы на перилах', xIdx: 2, guaranteed: true, stageImage: 'owl_feather.jpg', stageCaption: 'Светящееся совиное перо' },
   ],
   v1: [
-    { x: 50, y: 58, label: 'Одинокий огонёк', clue: 'clue_pendant_chill', text: 'Серебряный кулон в форме часов будто резонирует с огоньком на другом берегу.', stageImage: 'kulon.jpeg', stageCaption: 'Кулон-песочные часы' },
+    { x: 6, y: 62, label: 'Одинокий огонёк', clue: 'clue_pendant_chill', text: 'Серебряный кулон в форме часов будто резонирует с огоньком на другом берегу.', stageImage: 'kulon.jpeg', stageCaption: 'Кулон-песочные часы' },
   ],
   v1a: [
-    { x: 48, y: 62, label: 'Хроника Эльзы', xIdx: 0, clue: 'clue_elsa_chronicle', stageImage: 'reestr.jpeg', stageCaption: 'Страница о пропаже' },
+    { x: 26, y: 81, label: 'Хроника Эльзы', xIdx: 0, clue: 'clue_elsa_chronicle', stageImage: 'elsa_chronicle.jpg', stageCaption: 'Вырванная страница хроники' },
   ],
   c2a: [
-    { x: 46, y: 74, label: 'Следы на инее', clue: 'clue_three_claws', text: 'Тонкие отпечатки лапы с тремя коготками тянутся прямо в галерею.', stageImage: 'lisenok.jpeg', stageCaption: 'Трёхпалый след на инее' },
+    { x: 48, y: 76, label: 'Следы на инее', clue: 'clue_three_claws', text: 'Тонкие отпечатки лапы с тремя коготками тянутся прямо в галерею.', stageImage: 'frost_tracks.jpg', stageCaption: 'Трёхпалый след на инее' },
     { x: 72, y: 32, label: 'Сосульки', xIdx: 1 },
   ],
   c2g: [
     { x: 28, y: 64, label: 'Табличка под рамой', xIdx: 0, clue: 'clue_letter_e', stageImage: 'gallery.jpg', stageCaption: 'Стёртое имя ученика' },
-    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'rama7.jpg', stageCaption: 'Картина падения' },
+    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'fox_medallion.jpg', stageCaption: 'Медальон с вырезанной лисой' },
   ],
   c2l: [
     { x: 48, y: 66, label: 'Ледяные ступени', xIdx: 0 },
@@ -342,14 +341,14 @@ export const HOTSPOTS = {
   ],
   c2m: [
     { x: 38, y: 60, label: 'Шестерёнки', xIdx: 0, guaranteed: true, stageImage: 'gears.jpg', stageCaption: 'Латунные шестерёнки' },
-    { x: 72, y: 44, label: 'Табличка', xIdx: 1, clue: 'clue_frozen_sand', stageImage: 'kamen.jpeg', stageCaption: 'Каменная табличка' },
+    { x: 72, y: 44, label: 'Табличка', xIdx: 1, clue: 'clue_frozen_sand', stageImage: 'ice_plaque.jpg', stageCaption: 'Морозная табличка зала часов' },
   ],
   c2n: [
-    { x: 64, y: 68, label: 'Старые игрушки', clue: 'clue_wooden_fox', text: 'Крохотная резная лисичка с тремя коготками и деревянный меч с буквой «Э».', stageImage: 'lisenok.jpeg', stageCaption: 'Деревянная лисичка Эльма' },
+    { x: 54, y: 76, label: 'Старые игрушки', clue: 'clue_wooden_fox', text: 'Крохотная резная лисичка с тремя коготками и деревянный меч с буквой «Э».', stageImage: 'wooden_fox_toy.jpg', stageCaption: 'Деревянная лисичка Эльма' },
   ],
   c2c: [
-    { x: 64, y: 52, label: 'Голубой огонёк', clue: 'clue_memory_echo', text: 'Он пульсирует в такт вашему дыханию — это не ловушка, а запертый страх.' },
-    { x: 76, y: 73, label: 'Лисёнок', clue: 'clue_three_claws', text: 'Он дрожит, прижимая три коготка к холодному камню, и не сводит с вас глаз.', stageImage: 'fox_cavern.jpg', stageCaption: 'Лисёнок из инея и тумана' },
+    { x: 21, y: 56, label: 'Голубой огонёк', clue: 'clue_memory_echo', text: 'Он пульсирует в такт вашему дыханию — это не ловушка, а запертый страх.' },
+    { x: 66, y: 62, label: 'Лисёнок', clue: 'clue_three_claws', text: 'Он дрожит, прижимая три коготка к холодному камню, и не сводит с вас глаз.', stageImage: 'fox_cavern.jpg', stageCaption: 'Лисёнок из инея и тумана' },
   ],
   c2d: [
     { x: 50, y: 50, label: 'Ниша памяти', clue: 'clue_memory_echo', text: 'Записка «Прости, Эльм» рассыпается пылью, но образ остаётся навсегда.' },
@@ -357,11 +356,8 @@ export const HOTSPOTS = {
   c3a: [
     { x: 52, y: 44, label: 'Башня над туманом', xIdx: 0 },
   ],
-  c3b: [
-    { x: 54, y: 48, label: 'Пустая рама рядом', xIdx: 1, stageImage: 'rama7.jpg', stageCaption: 'Пустая рама' },
-  ],
   sr0: [
-    { x: 72, y: 72, label: 'Компас на столе', xIdx: 0, stageImage: 'kulon.jpeg', stageCaption: 'Компас времени' },
+    { x: 72, y: 72, label: 'Компас на столе', xIdx: 0, stageImage: 'time_compass.jpg', stageCaption: 'Компас времени' },
     { x: 26, y: 40, label: 'Серебряные буквы', xIdx: 1, lumina: true, text: 'Буквы складываются в подсказку: «Помни о часах — ответы короче, чем кажутся».' },
   ],
 };
@@ -483,18 +479,18 @@ export const CHARACTER_INTROS = [
 
 // Action-triggered stage photo swaps shown briefly or during scene interludes.
 export const CHOICE_STAGE_CUES = {
-  'Распечатать конверт': { file: 'kartochka.png', caption: 'Письмо с печатью совы' },
+  'Распечатать конверт': { file: 'eidemor_letter.jpg', caption: 'Письмо с печатью совы' },
   'Рябина: горячая': { file: 'palochka.jpg', caption: 'Выбрана палочка из рябины' },
   'Ясень: тонкая': { file: 'palochka.jpg', caption: 'Выбрана палочка из ясеня' },
   'Тис: тёмная': { file: 'palochka.jpg', caption: 'Выбрана палочка из тиса' },
   'Яблоня: тёплая': { file: 'palochka.jpg', caption: 'Выбрана палочка из яблони' },
-  'Изучить чернила и почерк': { file: 'zapiska.jpeg', caption: 'Чернила серебряной соли' },
+  'Изучить чернила и почерк': { file: 'library_note.jpg', caption: 'Чернила серебряной соли' },
   'Подойти к портрету': { file: 'rama7.jpg', caption: 'Портрет на седьмом этаже' },
-  'Разгадать узор на раме': { file: 'noty.png', caption: 'Обратная мелодия печати' },
-  'Подобрать один листок': { file: 'listok.png', caption: 'Листок из тетради снов' },
-  'Выхватить листки': { file: 'listok.png', caption: 'Листки Ренн' },
-  'Сотворить тёплый свет': { file: 'lisenok.jpeg', caption: 'Тёплый свет для лисёнка' },
-  'Прислушаться к лисёнку': { file: 'lisenok.jpeg', caption: 'Голос туманного лисёнка' },
+  'Разгадать узор на раме': { file: 'frame_runes.jpg', caption: 'Обратная мелодия печати' },
+  'Подобрать один листок': { file: 'dream_sketch.jpg', caption: 'Листок из тетради снов' },
+  'Выхватить листки': { file: 'dream_sketch.jpg', caption: 'Листки Ренн' },
+  'Сотворить тёплый свет': { file: 'fox_cavern.jpg', caption: 'Тёплый свет для лисёнка' },
+  'Прислушаться к лисёнку': { file: 'fox_cavern.jpg', caption: 'Голос туманного лисёнка' },
   'Принять кулон': { file: 'kulon.jpeg', caption: 'Кулон-песочные часы' },
 };
 

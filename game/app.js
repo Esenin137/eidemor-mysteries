@@ -150,6 +150,7 @@ function initParticles() {
     const rect = stagePane.getBoundingClientRect();
     particleCanvas.width = Math.max(1, Math.floor(rect.width));
     particleCanvas.height = Math.max(1, Math.floor(rect.height));
+    positionHotspots();
   };
   resize();
   new ResizeObserver(resize).observe(stagePane);
@@ -347,19 +348,82 @@ function setScreen(mode) {
   }
 }
 
-function swapStageElement(node, isCloseup = false, captionText = '') {
+const WIDE_CONTAIN_SCENES = new Set(['train_friends.jpg']);
+
+function positionHotspots() {
+  if (!hotspotLayer || !stagePane) return;
+  const pins = hotspotLayer.querySelectorAll('.hotspot-pin');
+  if (!pins.length) return;
+  const activeLayer = stageLayerA.classList.contains('is-active') ? stageLayerA
+    : stageLayerB.classList.contains('is-active') ? stageLayerB
+    : null;
+  const img = activeLayer ? (activeLayer.querySelector('img.stage-contain-fg') || activeLayer.querySelector('img')) : null;
+  const paneRect = stagePane.getBoundingClientRect();
+  if (!paneRect.width || !paneRect.height) return;
+
+  let drawX = 0, drawY = 0, drawW = paneRect.width, drawH = paneRect.height;
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const layerRect = activeLayer.getBoundingClientRect();
+    const boxW = layerRect.width || paneRect.width;
+    const boxH = layerRect.height || paneRect.height;
+    const offX = layerRect.left - paneRect.left;
+    const offY = layerRect.top - paneRect.top;
+    const isContain = activeLayer.classList.contains('is-contain-wide') || getComputedStyle(img).objectFit === 'contain';
+    const natR = img.naturalWidth / img.naturalHeight;
+    const boxR = boxW / boxH;
+    if (isContain) {
+      if (natR > boxR) {
+        drawW = boxW;
+        drawH = boxW / natR;
+        drawX = offX;
+        drawY = offY + (boxH - drawH) / 2;
+      } else {
+        drawH = boxH;
+        drawW = boxH * natR;
+        drawX = offX + (boxW - drawW) / 2;
+        drawY = offY;
+      }
+    } else {
+      if (natR > boxR) {
+        drawH = boxH;
+        drawW = boxH * natR;
+        drawX = offX + (boxW - drawW) / 2;
+        drawY = offY;
+      } else {
+        drawW = boxW;
+        drawH = boxW / natR;
+        drawX = offX;
+        drawY = offY + (boxH - drawH) / 2;
+      }
+    }
+  }
+
+  pins.forEach((btn) => {
+    const px = Number(btn.dataset.x);
+    const py = Number(btn.dataset.y);
+    if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+    const leftPct = Math.min(96, Math.max(4, ((drawX + (px / 100) * drawW) / paneRect.width) * 100));
+    const topPct = Math.min(95, Math.max(6, ((drawY + (py / 100) * drawH) / paneRect.height) * 100));
+    btn.style.left = `${leftPct.toFixed(2)}%`;
+    btn.style.top = `${topPct.toFixed(2)}%`;
+  });
+}
+
+function swapStageElement(node, isCloseup = false, captionText = '', isContainWide = false) {
   const incoming = activeLayerKey === 'a' ? stageLayerB : stageLayerA;
   const outgoing = activeLayerKey === 'a' ? stageLayerA : stageLayerB;
   activeLayerKey = activeLayerKey === 'a' ? 'b' : 'a';
 
   incoming.innerHTML = '';
   incoming.classList.toggle('is-closeup', isCloseup);
+  incoming.classList.toggle('is-contain-wide', isContainWide && !isCloseup);
   if (node) incoming.appendChild(node);
 
   // Trigger crossfade cleanly on the next frame
   requestAnimationFrame(() => {
     incoming.classList.add('is-active');
     outgoing.classList.remove('is-active');
+    positionHotspots();
   });
 
   if (captionText) {
@@ -436,7 +500,20 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
         desc: currentCloseupMedia?.file === file ? (currentCloseupMedia?.desc || '') : '',
       };
     }
-    swapStageElement(probe, closeup, caption);
+    if (WIDE_CONTAIN_SCENES.has(file) && !closeup) {
+      const frag = document.createDocumentFragment();
+      const bg = document.createElement('img');
+      bg.src = probe.src;
+      bg.alt = '';
+      bg.className = 'stage-ambient-bg';
+      bg.setAttribute('aria-hidden', 'true');
+      probe.className = 'stage-contain-fg';
+      frag.appendChild(bg);
+      frag.appendChild(probe);
+      swapStageElement(frag, closeup, caption, true);
+    } else {
+      swapStageElement(probe, closeup, caption, false);
+    }
   };
 
   probe.onerror = () => {
@@ -605,6 +682,8 @@ function renderHotspots(sceneId, sceneObj) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'hotspot-pin' + (visited ? ' visited' : '') + (pin.lumina ? ' is-lumina' : '');
+    btn.dataset.x = String(pin.x);
+    btn.dataset.y = String(pin.y);
     btn.style.left = `${pin.x}%`;
     btn.style.top = `${pin.y}%`;
     btn.setAttribute('aria-label', pin.lumina ? `Тайная метка: ${pin.label}` : `Осмотреть: ${pin.label}`);
@@ -612,6 +691,7 @@ function renderHotspots(sceneId, sceneObj) {
     btn.onclick = () => handleHotspotClick(sceneId, sceneObj, pin, idx, btn);
     hotspotLayer.appendChild(btn);
   });
+  positionHotspots();
 
   const isTouchView = document.body.dataset.view === 'mobile';
   if (luminaCount > 0 && !btnLumina.hidden && !luminaOn) {
