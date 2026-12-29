@@ -82,8 +82,12 @@ self.addEventListener('fetch', (event) => {
         return response;
       } catch (error) {
         const cache = await caches.open(CACHE_NAME);
+        const fallbackPage = url.pathname.endsWith('/part2.html')
+          ? './part2.html'
+          : './index.html';
         return (await cache.match(request))
-          || (await cache.match(new URL('./index.html', scopeUrl).href))
+          || (await cache.match(new URL(fallbackPage, scopeUrl).href))
+          || (await cache.match(scopeUrl.href))
           || Response.error();
       }
     })());
