@@ -902,7 +902,6 @@ function renderBoarPuzzle(container) {
       if (solvedNow && !S.ux.gate_boar_done) {
         S.ux.gate_boar_done = 1;
         S.wit += 1;
-        addClue('clue_hourglass_seal');
         audio.playSuccess();
         saveState(S);
         updateDock();
@@ -916,7 +915,6 @@ function renderBoarPuzzle(container) {
       if (solvedNow && !S.ux.gate_boar_done) {
         S.ux.gate_boar_done = 1;
         S.wit += 1;
-        addClue('clue_hourglass_seal');
         audio.playSuccess();
         saveState(S);
         updateDock();
@@ -1224,7 +1222,7 @@ function showScene(id, isRestore = false) {
   if (id === 'library') addClue('clue_door_early', true);
   if (id === 'r2') addClue('clue_dream_tower', true);
   if (id === 'c2d') addClue('clue_memory_echo', true);
-  if (id === 'v1') addClue('clue_pendant_chill', true);
+  if (id === 'v2' && S.pend) addClue('clue_pendant_chill', true);
 
   // Ice / Duel / Castle atmosphere & music mood
   const isIce = /^(c2|v2|v3|b0)/.test(id);
