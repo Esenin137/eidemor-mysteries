@@ -57,7 +57,7 @@ export const CLUES = {
     id: 'clue_whisper_train',
     thread: 'whisper',
     title: 'Шёпот в замёрзшем вагоне',
-    summary: 'Иней на полу сложил слово «Скоро», а холод тянул из пустого последнего купе.',
+    summary: 'В поезде стёкла затянуло инеем, лампы погасли, а в коридоре прозвучал шёпот, произнёсший имя героя. Тео испугался, и герой помог ему успокоиться.',
     image: 'train_friends.jpg',
   },
   clue_cold_frost: {
@@ -78,7 +78,7 @@ export const CLUES = {
     id: 'clue_door_early',
     thread: 'whisper',
     title: 'Предупреждение на листке',
-    summary: 'Записка написана вашим почерком чернилами из серебряной соли: «Он лжёт про дверь».',
+    summary: 'Сложенный вдвое листок из учебника: «Не верь портрету на седьмом этаже».',
     image: 'library_note.jpg',
   },
   clue_stairs_rule: {
@@ -156,7 +156,7 @@ export const CLUES = {
     thread: 'time',
     title: 'Знак песочных часов',
     summary: 'Золотая печать из сундука совпадает с нишей в зале застывших часов.',
-    image: 'clock.jpg',
+    image: 'golden_seal_paper.jpg',
   },
   clue_frozen_sand: {
     id: 'clue_frozen_sand',
@@ -233,18 +233,17 @@ export const HOTSPOTS = {
     { x: 18, y: 52, label: 'Тёплая лампа', text: 'Лампа на полке мягко освещает мансарду. Снизу из кухни тянет корицей и яблочным пирогом бабушки Агаты.', stat: 'kind' },
   ],
   pr1: [
-    { x: 50, y: 45, label: 'Сургучная печать', clue: 'clue_hourglass_seal', text: 'На плотном конверте блестит сургучная печать с гербом совы и тонким узором песочных часов. Письмо явно не из обычной почты.', stat: 'wit', stageImage: 'eidemor_letter.jpg', stageCaption: 'Письмо с сургучной печатью' },
+    { x: 50, y: 45, label: 'Сургучная печать', text: 'На плотном конверте темнеет восковая печать с гербом четырёх зверей. Письмо явно не из обычной почты.', stat: 'wit', stageImage: 'eidemor_letter.jpg', stageCaption: 'Письмо с сургучной печатью' },
   ],
   pr1b: [
     { x: 25, y: 67, label: 'Чашка бабушки', text: 'Бабушка Агата греет ладони о фарфор: «Не верь тому, кто обещает остановить время. Я видела, чем это кончается».', speaker: 'Бабушка Агата', stageImage: 'kitchen_teacup.jpg', stageCaption: 'Фарфоровая чашка на кухне' },
-    { x: 25, y: 81, label: 'Запечатанный конверт', text: 'Письмо из школы лежит на краю стола. Восковая печать ещё хранит тепло дороги.', clue: 'clue_hourglass_seal', stageImage: 'eidemor_letter.jpg', stageCaption: 'Письмо с печатью совы' },
+    { x: 25, y: 81, label: 'Запечатанный конверт', text: 'Письмо из школы лежит на краю стола. Тёмная восковая печать с гербом четырёх зверей ещё хранит тепло дороги.', stageImage: 'eidemor_letter.jpg', stageCaption: 'Письмо с сургучной печатью' },
   ],
   pr2: [
-    { x: 68, y: 52, label: 'Пыльные футляры', text: 'Старые коробки тихо шуршат. Одна сама сдвигается на край полки, словно выбирает вас.', stat: 'brave', stageImage: 'palochka.jpg', stageCaption: 'Первая волшебная палочка' },
-    { x: 45, y: 78, label: 'Стеклянные весы', text: 'Чаша весов на секунду замирает в воздухе, хотя в лавке нет ветра.', clue: 'clue_frozen_sand', stageImage: 'shop_scales.jpg', stageCaption: 'Застывшее равновесие весов' },
+    { x: 68, y: 52, label: 'Пыльные футляры', text: 'Старые коробки тихо шуршат. Одна сама сдвигается на край полки, словно выбирает вас.', stat: 'brave' },
+    { x: 45, y: 78, label: 'Стеклянные весы', text: 'Чаша весов на секунду замирает в воздухе, хотя в лавке нет ветра.', stageImage: 'shop_scales.jpg', stageCaption: 'Застывшее равновесие весов' },
   ],
   p0: [
-    { x: 48, y: 46, label: 'Кирпичная колонна', xIdx: 0 },
     { x: 24, y: 74, label: 'Чужая тележка', xIdx: 1 },
   ],
   p1: [
@@ -257,7 +256,7 @@ export const HOTSPOTS = {
   ],
   comp: [
     { x: 13, y: 12, label: 'Багажная сетка', xIdx: 0, guaranteed: true, stageImage: 'lavender_scarf.jpg', stageCaption: 'Забытый лавандовый шарф' },
-    { x: 32, y: 64, label: 'Мира с книгой', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'elsa_chronicle.jpg', stageCaption: '«История замка»' },
+    { x: 35, y: 72, label: 'Мира с книгой', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'elsa_chronicle.jpg', stageCaption: '«История замка»' },
     { x: 84, y: 67, label: 'Тео и Крошка', xIdx: 3, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс и Крошка' },
   ],
   train: [
@@ -265,16 +264,14 @@ export const HOTSPOTS = {
     { x: 84, y: 67, label: 'Тео и Крошка', xIdx: 0, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс' },
   ],
   castle: [
-    { x: 62, y: 32, label: 'Окна башен', xIdx: 1 },
-    { x: 35, y: 72, label: 'Чёрная вода', xIdx: 0, clue: 'clue_whisper_train', stageImage: 'water_vial.jpg', stageCaption: 'Ледяная вода из озера' },
+    { x: 35, y: 72, label: 'Чёрная вода', xIdx: 0, stageImage: 'lake.jpg', stageCaption: 'Воды озера' },
   ],
   gate: [
     { x: 33, y: 45, label: 'Каменный кабан', xIdx: 0 },
-    { x: 70, y: 80, label: 'Озёрная влага у пристани', xIdx: 2, guaranteed: true, stageImage: 'water_vial.jpg', stageCaption: 'Склянка озёрной воды' },
   ],
   hat: [
     { x: 50, y: 16, label: 'Свод созвездий', xIdx: 0 },
-    { x: 50, y: 54, label: 'Зеркало Былого', xIdx: 1, clue: 'clue_stairs_rule' },
+    { x: 50, y: 54, label: 'Зеркало Былого', xIdx: 1, clue: 'clue_stairs_rule', stageImage: 'mirror_hall.jpg', stageCaption: 'Зеркало Былого' },
   ],
   hall: [
     { x: 22, y: 81, label: 'Стол и пудинг', xIdx: 0 },
@@ -319,7 +316,7 @@ export const HOTSPOTS = {
     { x: 74, y: 52, label: 'Совы на перилах', xIdx: 2, guaranteed: true, stageImage: 'owl_feather.jpg', stageCaption: 'Светящееся совиное перо' },
   ],
   v1: [
-    { x: 6, y: 62, label: 'Одинокий огонёк', clue: 'clue_pendant_chill', text: 'Серебряный кулон в форме часов будто резонирует с огоньком на другом берегу.', stageImage: 'kulon.jpeg', stageCaption: 'Кулон-песочные часы' },
+    { x: 6, y: 62, label: 'Одинокий огонёк', text: 'На другом берегу тёмного озера светится одинокий голубой огонёк.' },
   ],
   v1a: [
     { x: 26, y: 81, label: 'Хроника Эльзы', xIdx: 0, clue: 'clue_elsa_chronicle', stageImage: 'elsa_chronicle.jpg', stageCaption: 'Вырванная страница хроники' },
@@ -330,14 +327,14 @@ export const HOTSPOTS = {
   ],
   c2g: [
     { x: 28, y: 64, label: 'Табличка под рамой', xIdx: 0, clue: 'clue_letter_e', stageImage: 'gallery.jpg', stageCaption: 'Стёртое имя ученика' },
-    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'fox_medallion.jpg', stageCaption: 'Медальон с вырезанной лисой' },
+    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'rama7.jpg', stageCaption: 'Башня, падающий мальчик и Орвин с поднятой палочкой' },
   ],
   c2l: [
     { x: 48, y: 66, label: 'Ледяные ступени', xIdx: 0 },
   ],
   c2b: [
-    { x: 50, y: 46, label: 'Застывшие часы', xIdx: 0, clue: 'clue_frozen_sand', stageImage: 'clock.jpg', stageCaption: 'Застывшие песочные часы' },
-    { x: 76, y: 68, label: 'Круглая ниша', lumina: true, clue: 'clue_hourglass_seal', text: 'Свет Люмины подсвечивает внутри ниши точную грань золотых песочных часов.', stageImage: 'clock.jpg', stageCaption: 'Ниша песочных часов' },
+    { x: 50, y: 46, label: 'Застывшие часы', xIdx: 0, stageImage: 'clock.jpg', stageCaption: 'Застывшие песочные часы' },
+    { x: 76, y: 68, label: 'Круглая ниша', lumina: true, text: 'Свет Люмины подсвечивает внутри ниши точную грань золотых песочных часов.', stageImage: 'clock.jpg', stageCaption: 'Ниша песочных часов' },
   ],
   c2m: [
     { x: 38, y: 60, label: 'Шестерёнки', xIdx: 0, guaranteed: true, stageImage: 'gears.jpg', stageCaption: 'Латунные шестерёнки' },
@@ -347,7 +344,7 @@ export const HOTSPOTS = {
     { x: 54, y: 76, label: 'Старые игрушки', clue: 'clue_wooden_fox', text: 'Крохотная резная лисичка с тремя коготками и деревянный меч с буквой «Э».', stageImage: 'wooden_fox_toy.jpg', stageCaption: 'Деревянная лисичка Эльма' },
   ],
   c2c: [
-    { x: 21, y: 56, label: 'Голубой огонёк', clue: 'clue_memory_echo', text: 'Он пульсирует в такт вашему дыханию — это не ловушка, а запертый страх.' },
+    { x: 21, y: 56, label: 'Голубой огонёк', text: 'Он пульсирует в такт вашему дыханию — это не ловушка, а запертый страх.' },
     { x: 66, y: 62, label: 'Лисёнок', clue: 'clue_three_claws', text: 'Он дрожит, прижимая три коготка к холодному камню, и не сводит с вас глаз.', stageImage: 'fox_cavern.jpg', stageCaption: 'Лисёнок из инея и тумана' },
   ],
   c2d: [
