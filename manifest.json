@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Тайна картины — Эйдемор",
+  "short_name": "Эйдемор",
+  "description": "Интерактивный текстовый квест-детектив и мистический мессенджер «Сова» в мире школы чародейства Эйдемор.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0e15",
+  "theme_color": "#0b0e15",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/icons/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

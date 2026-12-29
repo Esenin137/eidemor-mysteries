@@ -1,0 +1,15 @@
+{
+  "name": "hogwarts-quest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check game/story-data.js && node --check game/quest-meta.js && node --check game/engine.js && node --check game/audio.js && node --check game/app.js",
+    "lint": "node --check server.js && node --check game/story-data.js && node --check game/quest-meta.js && node --check game/engine.js && node --check game/audio.js && node --check game/app.js && node --test game/engine.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
