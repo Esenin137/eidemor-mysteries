@@ -258,7 +258,7 @@ export const HOTSPOTS = {
   comp: [
     { x: 13, y: 12, label: 'Багажная сетка', xIdx: 0, guaranteed: true, stageImage: 'lavender_scarf.jpg', stageCaption: 'Забытый лавандовый шарф' },
     { x: 32, y: 64, label: 'Мира с книгой', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'elsa_chronicle.jpg', stageCaption: '«История замка»' },
-    { x: 84, y: 67, label: 'Тео и Крошка', xIdx: 3, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс и Крошка' },
+    { x: 84, y: 67, label: 'Тео и Крошка', text: 'В кармане у Тео что-то шуршит: «Это Крошка. Мышь. Только не говорите проводнику, мне кажется, мышей в поезде нельзя».' },
   ],
   train: [
     { x: 34, y: 34, label: 'Замёрзшее окно', xIdx: 1, clue: 'clue_whisper_train' },
