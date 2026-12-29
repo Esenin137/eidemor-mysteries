@@ -364,6 +364,11 @@ button:focus-visible, input:focus-visible {
   opacity: 1;
 }
 
+/* Hide the outgoing scene during image loading instead of briefly showing the previous location. */
+.stage-pane.is-stage-loading .stage-layer.is-active {
+  opacity: 0;
+}
+
 .stage-layer img,
 .stage-layer svg {
   width: 100%;
