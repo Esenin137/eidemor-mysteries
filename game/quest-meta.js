@@ -114,7 +114,7 @@ export const CLUES = {
     thread: 'elm',
     title: 'Портрет падения',
     summary: 'На последней картине галереи башня, падающий мальчик и Орвин с поднятой палочкой.',
-    image: 'rama7.jpg',
+    image: 'falling_frame.jpg',
   },
   clue_wooden_fox: {
     id: 'clue_wooden_fox',
@@ -287,11 +287,11 @@ export const HOTSPOTS = {
   ],
   lib0: [
     { x: 18, y: 50, label: 'Ближний шкаф', xIdx: 0 },
-    { x: 84, y: 42, label: 'Потайной корешок', lumina: true, text: 'При свете Люмины на торце дальнего шкафа золотится знак песочных часов — шкаф явно открывается!' },
+    { x: 87, y: 57, label: 'Потайной корешок', lumina: true, text: 'При свете Люмины на торце дальнего шкафа золотится знак песочных часов — шкаф явно открывается!' },
   ],
   library: [
-    { x: 50, y: 58, label: 'Записка на столе', clue: 'clue_door_early', text: 'Чернила серебряной соли едва блестят. Почерк подозрительно похож на ваш собственный.', stageImage: 'library_note.jpg', stageCaption: 'Записка серебряной солью' },
-    { x: 82, y: 42, label: 'Светящийся корешок', lumina: true, text: 'Корешок книги «О часах без стрелок» пульсирует тёплым светом. За шкафом скрыта круглая комната!' },
+    { x: 59, y: 76, label: 'Записка на столе', clue: 'clue_door_early', text: 'Сложенный вдвое листок лежит на столе рядом с раскрытым учебником: «Не верь портрету на седьмом этаже».', stageImage: 'library_note.jpg', stageCaption: 'Сложенная записка' },
+    { x: 87, y: 57, label: 'Светящийся корешок', lumina: true, text: 'Корешок книги «О часах без стрелок» пульсирует тёплым светом. За шкафом скрыта круглая комната!' },
   ],
   fl7: [
     { x: 50, y: 78, label: 'Пыль на полу', xIdx: 0, guaranteed: true, clue: 'clue_cold_frost', stageImage: 'silver_salt.jpg', stageCaption: 'Щепотка серебряной соли' },
@@ -327,7 +327,7 @@ export const HOTSPOTS = {
   ],
   c2g: [
     { x: 28, y: 64, label: 'Табличка под рамой', xIdx: 0, clue: 'clue_letter_e', stageImage: 'gallery.jpg', stageCaption: 'Стёртое имя ученика' },
-    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'rama7.jpg', stageCaption: 'Башня, падающий мальчик и Орвин с поднятой палочкой' },
+    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'falling_frame.jpg', stageCaption: 'Башня, падающий мальчик и Орвин с поднятой палочкой' },
   ],
   c2l: [
     { x: 48, y: 66, label: 'Ледяные ступени', xIdx: 0 },
@@ -368,7 +368,7 @@ export const SKILL_CHECKS = {
   'Повторить медленно, разбирая': { stat: 'wit', dc: 7 },
   'Рискнуть и добавить свой взмах': { stat: 'brave', dc: 8 },
   'Незаметно взять готовую иглу': { stat: 'cunning', dc: 8 },
-  'Изучить чернила и почерк': { stat: 'wit', dc: 8, bonusDeductions: ['ded_seventh_secret'] },
+  'Осмотреть записку внимательно': { stat: 'wit', dc: 8, bonusDeductions: ['ded_seventh_secret'] },
   'Принять сделку и поторговаться': { stat: 'cunning', dc: 9 },
   'Вызвать Орвина на дуэль': { stat: 'brave', dc: 9, bonusDeductions: ['ded_orvin_guilt'] },
   'Громко сообщить, что идёт профессор': { stat: 'wit', dc: 7 },
@@ -476,12 +476,12 @@ export const CHARACTER_INTROS = [
 
 // Action-triggered stage photo swaps shown briefly or during scene interludes.
 export const CHOICE_STAGE_CUES = {
-  'Распечатать конверт': { file: 'eidemor_letter.jpg', caption: 'Письмо с печатью совы' },
+  'Распечатать конверт': { file: 'eidemor_letter.jpg', caption: 'Письмо с гербом четырёх зверей' },
   'Рябина: горячая': { file: 'palochka.jpg', caption: 'Выбрана палочка из рябины' },
   'Ясень: тонкая': { file: 'palochka.jpg', caption: 'Выбрана палочка из ясеня' },
   'Тис: тёмная': { file: 'palochka.jpg', caption: 'Выбрана палочка из тиса' },
   'Яблоня: тёплая': { file: 'palochka.jpg', caption: 'Выбрана палочка из яблони' },
-  'Изучить чернила и почерк': { file: 'library_note.jpg', caption: 'Чернила серебряной соли' },
+  'Осмотреть записку внимательно': { file: 'library_note.jpg', caption: 'Сложенная записка' },
   'Подойти к портрету': { file: 'rama7.jpg', caption: 'Портрет на седьмом этаже' },
   'Разгадать узор на раме': { file: 'frame_runes.jpg', caption: 'Обратная мелодия печати' },
   'Подобрать один листок': { file: 'dream_sketch.jpg', caption: 'Листок из тетради снов' },
