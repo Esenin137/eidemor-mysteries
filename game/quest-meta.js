@@ -256,7 +256,7 @@ export const HOTSPOTS = {
   ],
   comp: [
     { x: 13, y: 12, label: 'Багажная сетка', xIdx: 0, guaranteed: true, stageImage: 'lavender_scarf.jpg', stageCaption: 'Забытый лавандовый шарф' },
-    { x: 35, y: 72, label: 'Мира с книгой', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'elsa_chronicle.jpg', stageCaption: '«История замка»' },
+    { x: 35, y: 72, label: 'Мира с книгой', xIdx: 2, clue: 'clue_seventh_missing', stageImage: 'av_mira.jpg', stageCaption: 'Мира Ольхова' },
     { x: 84, y: 67, label: 'Тео и Крошка', xIdx: 3, stageImage: 'av_theo.jpg', stageCaption: 'Тео Бриггс и Крошка' },
   ],
   train: [
@@ -421,7 +421,7 @@ export const CHARACTER_INTROS = [
     name: 'Бабушка Агата',
     role: 'Хранительница старой тайны',
     avatar: 'av_agata.jpg',
-    scenes: ['pr1', 'pr1b'],
+    scenes: ['pr1'],
   },
   {
     id: 'mira',
