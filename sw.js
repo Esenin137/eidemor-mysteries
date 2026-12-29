@@ -90,33 +90,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    if (cached) {
-      event.waitUntil((async () => {
-        try {
-          const fresh = await fetch(request);
-          if (fresh.ok && fresh.type === 'basic') {
-            await cache.put(request, fresh.clone());
-            await trimRuntimeCache(cache);
-          }
-        } catch (_) {
-          // Keep the cached response for offline use.
-        }
-      })());
-      return cached;
+  const cachePromise = caches.open(CACHE_NAME);
+  const cachedPromise = cachePromise.then((cache) => cache.match(request));
+  const networkPromise = fetch(request).then(async (response) => {
+    if (response.ok && response.type === 'basic') {
+      const cache = await cachePromise;
+      await cache.put(request, response.clone());
+      await trimRuntimeCache(cache);
     }
+    return response;
+  }).catch(() => null);
 
-    try {
-      const response = await fetch(request);
-      if (response.ok && response.type === 'basic') {
-        await cache.put(request, response.clone());
-        await trimRuntimeCache(cache);
-      }
-      return response;
-    } catch (error) {
-      return Response.error();
-    }
-  })());
+  // Register both promises while the fetch event is still being dispatched.
+  event.waitUntil(networkPromise.then(() => undefined));
+  event.respondWith(cachedPromise.then((cached) => {
+    if (cached) return cached;
+    return networkPromise.then((response) => response || Response.error());
+  }));
 });
