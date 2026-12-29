@@ -423,6 +423,7 @@ function swapStageElement(node, isCloseup = false, captionText = '', isContainWi
   requestAnimationFrame(() => {
     incoming.classList.add('is-active');
     outgoing.classList.remove('is-active');
+    stagePane.classList.remove('is-stage-loading');
     positionHotspots();
   });
 
@@ -476,6 +477,8 @@ function closeLightbox() {
 
 function renderStageFile(file, { fallbackKey = null, closeup = false, caption = '' } = {}) {
   const token = ++stageSwapToken;
+  // Do not leave the previous scene visible while the next image is loading.
+  stagePane.classList.add('is-stage-loading');
   if (!file) {
     const svgHtml = fallbackKey ? (typeof story.I[fallbackKey] === 'function' ? story.I[fallbackKey]() : story.I[fallbackKey]) : '';
     const wrap = document.createElement('div');
