@@ -420,13 +420,6 @@ export const MAP_EDGES = [
 // First-meeting character introduction cards shown briefly over the stage.
 export const CHARACTER_INTROS = [
   {
-    id: 'agata',
-    name: 'Бабушка Агата',
-    role: 'Хранительница старой тайны',
-    avatar: 'av_agata.jpg',
-    scenes: ['pr1', 'pr1b'],
-  },
-  {
     id: 'mira',
     name: 'Мира Ольхова',
     role: 'Начитанная соседка по купе',
