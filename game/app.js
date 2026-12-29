@@ -197,11 +197,41 @@ function showToast(msg, ms = 2600) {
   }, ms);
 }
 
+const SAVE_SCHEMA_VERSION = 1;
+const SAVE_BACKUP_KEY = 'hq_backup';
+
+function isValidSavedState(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+    && typeof value.n === 'string' && value.n.length <= 80
+    && (value.g === undefined || value.g === 'm' || value.g === 'f');
+}
+
 function saveState(state) {
-  if (!state) return;
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
   try {
-    localStorage.setItem('hq', JSON.stringify(state));
-  } catch {}
+    const payload = {
+      ...state,
+      _saveVersion: SAVE_SCHEMA_VERSION,
+      _savedAt: Date.now(),
+    };
+    const serialized = JSON.stringify(payload);
+    const previous = localStorage.getItem('hq');
+    if (previous && previous !== serialized) {
+      try {
+        const previousState = JSON.parse(previous);
+        if (isValidSavedState(previousState)) {
+          localStorage.setItem(SAVE_BACKUP_KEY, previous);
+        }
+      } catch {
+        // A failed backup must not prevent attempting the primary save.
+      }
+    }
+    localStorage.setItem('hq', serialized);
+    return true;
+  } catch {
+    showToast('Не удалось сохранить игру. Проверьте свободное место в памяти браузера.', 4200);
+    return false;
+  }
 }
 
 function getUnlockedEndings() {
@@ -236,15 +266,15 @@ function avatarFor(key) {
 }
 
 function ensureQuestArrays(state) {
-  state.clues = state.clues || [];
-  state.deductions = state.deductions || [];
-  state.ux = state.ux || {};
-  state.vis = state.vis || {};
-  state.mm = state.mm || [];
-  state.sn = state.sn || {};
-  state.inv = state.inv || {};
-  state.items = state.items || [];
-  state.fd = state.fd || {};
+  state.clues = Array.isArray(state.clues) ? state.clues : [];
+  state.deductions = Array.isArray(state.deductions) ? state.deductions : [];
+  state.ux = state.ux && typeof state.ux === 'object' && !Array.isArray(state.ux) ? state.ux : {};
+  state.vis = state.vis && typeof state.vis === 'object' && !Array.isArray(state.vis) ? state.vis : {};
+  state.mm = Array.isArray(state.mm) ? state.mm : [];
+  state.sn = state.sn && typeof state.sn === 'object' && !Array.isArray(state.sn) ? state.sn : {};
+  state.inv = state.inv && typeof state.inv === 'object' && !Array.isArray(state.inv) ? state.inv : {};
+  state.items = Array.isArray(state.items) ? state.items : [];
+  state.fd = state.fd && typeof state.fd === 'object' && !Array.isArray(state.fd) ? state.fd : {};
   state.seenChars = Array.isArray(state.seenChars) ? state.seenChars : [];
 }
 
@@ -1809,25 +1839,54 @@ function beginGame(gender) {
 
 function resumeGame() {
   audio.unlock();
+  let saved = null;
+  let recoveredFromBackup = false;
   try {
     const raw = localStorage.getItem('hq');
-    if (!raw) return beginGame('m');
-    S = JSON.parse(raw);
-    if (!S || typeof S !== 'object' || Array.isArray(S)) throw new Error('Некорректное сохранение');
-    S.n = safePlayerName(S.n);
-    S.r = typeof S.r === 'string' ? S.r.slice(0, 2000) : '';
-    ensureQuestArrays(S);
-    story.setState(S);
-    setScreen('playing');
-    updateMuteIcon();
-    audio.ensure();
-    const target = S.cur && story.G[S.cur] ? S.cur : 'pr0';
-    S.tb = null;
-    S.cur = null;
-    showScene(target, true);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (isValidSavedState(parsed)) saved = parsed;
+    } else {
+      return beginGame('m');
+    }
   } catch {
-    beginGame('m');
+    // Try the last known-good copy below.
   }
+  if (!saved) {
+    try {
+      const backup = localStorage.getItem(SAVE_BACKUP_KEY);
+      if (backup) {
+        const parsedBackup = JSON.parse(backup);
+        if (isValidSavedState(parsedBackup)) {
+          saved = parsedBackup;
+          recoveredFromBackup = true;
+        }
+      }
+    } catch {
+      // Both copies may be unavailable or malformed.
+    }
+  }
+  if (!saved) {
+    showToast('Сохранение не удалось прочитать. Исходные данные не удалены; резервная копия не найдена.', 5200);
+    return;
+  }
+  S = saved;
+  S.n = safePlayerName(S.n);
+  S.r = typeof S.r === 'string' ? S.r.slice(0, 2000) : '';
+  S._saveVersion = SAVE_SCHEMA_VERSION;
+  ensureQuestArrays(S);
+  story.setState(S);
+  setScreen('playing');
+  updateMuteIcon();
+  audio.ensure();
+  const target = S.cur && story.G[S.cur] ? S.cur : 'pr0';
+  S.tb = null;
+  S.cur = null;
+  if (recoveredFromBackup) {
+    saveState(S);
+    showToast('Основное сохранение повреждено. Восстановлена резервная копия.', 5200);
+  }
+  showScene(target, true);
 }
 
 function startNewScreen() {
