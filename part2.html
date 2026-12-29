@@ -328,7 +328,7 @@ var ph=l.slice(0,3)=='ph:',au=l.slice(0,4)=='aud:',dl=l.slice(0,4)=='del:',tx=ph
 fin=function(){c.tmr=0;c.fin=null;c.typ=0;var e=push(id,ph?'ph':au?'aud':'in',tx);if(dl){setTimeout(function(){var bs=document.querySelectorAll('#log .b');if(bs.length)bs[bs.length-1].classList.add('burn');sfx('burn')},1000);setTimeout(function(){e[0]='sys';e[1]='🔥 сообщение сожжено заклинанием отправителя';e[2]='';if(act==id)show(id)},1800)}hdr();setTimeout(nx,dl?2200:650);wakeup()};
 c.typ=1;c.fin=fin;c.tmr=setTimeout(fin,sc*1000/SPD);hdr()};if(w&&w>tm){c.wt=w;c.wk={t:w,f:nx};hdr()}else nx()}
 function wh(id){var f=id=='mira'||id=='agata'||(id=='vk'&&P.g=='м');return N[id][0]+(id=='unk'?' изменил(а)':f?' изменила':' изменил')}
-function cap(s){return s.replace(/^([.…«"\s]*)([а-яёa-z])/,function(m,a,b){return a+b.toUpperCase()}).replace(/([.!?…]+\s+)([а-яё])/g,function(m,a,b){return a+b.toUpperCase()}).replace(/^(Мира|Тео|Агата|Марек|Сова|Эльм|Вайолет|Кай):\s+(.)/,function(m,a,b){return"<b>"+a+":</b> "+b.toUpperCase()})}
+function cap(s){return s.replace(/^([.…«"\s]*)([а-яёa-z])/,function(m,a,b){return a+b.toUpperCase()}).replace(/([.!?…]+\s+)([а-яё])/g,function(m,a,b){return a+b.toUpperCase()}).replace(/^(Мира|Тео|Агата|Марек|Сова|Эльм|Вайолет|Кай):\s+(.)/,function(m,a,b){return a+": "+b.toUpperCase()})}
 var SQ=0,bt,SPD=1;try{SPD=+localStorage.getItem('hq2_spd')||1}catch(e){}SPD=(SPD==2||SPD==3)?SPD:1;
 function hm(x){var v=x==null?tm:x,m=Math.floor(v%60);return Math.floor(v/60)%24+':'+(m<10?'0':'')+m}
 function dt(){var d=Math.floor(tm/1440),n=['сб','вс','пн','вт','ср','чт','пт'],x=new Date(2026,9,31+d);return n[d%7]+' '+x.getDate()+'.'+('0'+(x.getMonth()+1)).slice(-2)}
@@ -375,7 +375,7 @@ if(p[1]){d.appendChild(document.createElement('br'));tb=document.createElement('
 if(e[2]){var stampEl=document.createElement('small');stampEl.textContent=e[2];d.appendChild(stampEl)}
 var rv=function(){clearTimeout(tt);wv.classList.remove('on');pi.textContent='▶';if(!tb||!tb.parentNode)return;var transcript=document.createElement('i');transcript.textContent=p[1];tb.parentNode.replaceChild(transcript,tb);if(P.notes.indexOf(p[1])<0)P.notes.push(p[1])};
 if(tb)tb.onclick=rv;vp.onclick=function(){if(wv.classList.contains('on')){wv.classList.remove('on');pi.textContent='▶';clearTimeout(tt);return}wv.classList.add('on');pi.textContent='⏸';sfx('whisper');tt=setTimeout(rv,2600)};
-}else{d.textContent=e[1];if(e[2]){var stampEl=document.createElement('small');stampEl.textContent=e[2];d.appendChild(stampEl)}}
+}else{var msg=String(e[1]==null?'':e[1]),match=e[0]=='in'?msg.match(/^(Мира|Тео|Агата|Марек|Сова|Эльм|Вайолет|Кай): (.*)$/):null;if(match){var who=document.createElement('b');who.textContent=match[1]+':';d.appendChild(who);d.appendChild(document.createTextNode(' '+match[2]))}else d.textContent=msg;if(e[2]){var stampEl=document.createElement('small');stampEl.textContent=e[2];d.appendChild(stampEl)}}
 L.appendChild(d);if(e[0]=='ph')phimg(d,e);L.scrollTop=1e5}
 function tabsOld(){var h='';for(var k in C){var c=C[k];if(!c.on)continue;h+='<button class="tab'+(k==act?' on':'')+(c.st=='офлайн'?' off':'')+'" data-t='+k+'><div class=av>'+N[k][1]+'</div>'+N[k][0].replace('Бабушка ','')+(c.un?'<i>'+c.un+'</i>':'')+'</button>'}
 var t=document.getElementById('tabs');t.innerHTML=h;t.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){show(b.dataset.t)}})}
