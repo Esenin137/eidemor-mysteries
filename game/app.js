@@ -2034,16 +2034,10 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
 
-// Clear any stale Service Worker registrations/caches from earlier builds
+// Register only this game's Service Worker; never modify registrations owned by other apps.
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations()
-    .then((regs) => Promise.all(regs.map((r) => r.unregister())))
-    .catch(() => {});
-}
-if (typeof caches !== 'undefined' && caches.keys) {
-  caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('hogwarts-quest-')).map((k) => caches.delete(k))))
-    .catch(() => {});
+  navigator.serviceWorker.register('./sw.js', { scope: './' })
+    .catch((error) => console.warn('[Eidemor] Service Worker registration failed:', error));
 }
 
 // Boot
