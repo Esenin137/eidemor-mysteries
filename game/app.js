@@ -348,7 +348,7 @@ function setScreen(mode) {
   }
 }
 
-const WIDE_CONTAIN_SCENES = new Set(['train_friends.jpg']);
+const WIDE_CONTAIN_SCENES = new Set(['train_friends.jpg', 'lake_dawn_exit.jpg', 'corridor_dawn_owls.jpg', 'seventh_blue_torches.jpg']);
 
 function positionHotspots() {
   if (!hotspotLayer || !stagePane) return;
