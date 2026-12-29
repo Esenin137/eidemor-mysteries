@@ -252,7 +252,7 @@ export const HOTSPOTS = {
   p2: [
     { x: 69, y: 64, label: 'Тележка сладостей', xIdx: 0, guaranteed: true, stageImage: 'sweets_trolley.jpg', stageCaption: 'Тележка со сладостями' },
     { x: 84, y: 74, label: 'Беспокойная сова', xIdx: 1, stageImage: 'platform_owl_cage.jpg', stageCaption: 'Белая сова в клетке' },
-    { x: 62, y: 28, label: 'Часы и табло', text: 'Обычные рейсы идут по расписанию, а путь до Эйдемора на секунду вспыхивает тёплым золотом на чёрном табло и тут же гаснет — словно только для своих.', stat: 'wit', stageImage: 'station_board.jpg', stageCaption: 'Вокзальные часы и табло' },
+    { x: 82, y: 54, label: 'Часы и табло', text: 'Обычные рейсы идут по расписанию, а путь до Эйдемора на секунду вспыхивает тёплым золотом на чёрном табло и тут же гаснет — словно только для своих.', stat: 'wit' },
   ],
   comp: [
     { x: 13, y: 12, label: 'Багажная сетка', xIdx: 0, guaranteed: true, stageImage: 'lavender_scarf.jpg', stageCaption: 'Забытый лавандовый шарф' },

@@ -349,6 +349,7 @@ function setScreen(mode) {
 }
 
 const WIDE_CONTAIN_SCENES = new Set([
+  'platform.jpg',
   'train_friends.jpg',
   'kitchen_agata.jpg',
   'classroom_vale.jpg',

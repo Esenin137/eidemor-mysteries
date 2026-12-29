@@ -2069,47 +2069,107 @@ button:focus-visible, input:focus-visible {
     font-size: 0.65rem;
   }
 
+  .game-shell:has(#duel-stage:not([hidden])) {
+    grid-template-rows: 46dvh 1fr;
+  }
+
+  .game-shell:has(#duel-stage:not([hidden])) .story-scroll {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    line-height: 1.42;
+  }
+
+  .game-shell:has(#duel-stage:not([hidden])) .choices-area {
+    max-height: none;
+    padding: 8px 12px;
+    gap: 5px;
+  }
+
+  .game-shell:has(#duel-stage:not([hidden])) .choice-btn {
+    padding: 7px 10px;
+    min-height: 36px;
+    font-size: 0.82rem;
+  }
+
   .duel-stage {
-    padding: 10px 12px 12px;
-    background: linear-gradient(180deg, rgba(8, 10, 16, 0.12) 0%, rgba(8, 10, 16, 0.42) 50%, rgba(8, 10, 16, 0.9) 100%);
+    padding: 8px 10px 8px;
+    background: linear-gradient(180deg, rgba(8, 10, 16, 0.04) 0%, rgba(8, 10, 16, 0.08) 54%, rgba(8, 10, 16, 0.86) 76%, rgba(8, 10, 16, 0.95) 100%);
   }
 
   .duel-fighters {
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 6px;
+    margin-bottom: 6px;
   }
 
   .fighter-card {
-    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto auto;
+    column-gap: 8px;
+    row-gap: 2px;
+    align-items: center;
+    text-align: left;
+    padding: 6px 8px;
+    min-width: 0;
   }
 
   .fighter-avatar, .fighter-avatar-fallback {
-    width: 38px;
-    height: 38px;
-    font-size: 1.1rem;
-    margin-bottom: 4px;
+    grid-row: 1 / span 3;
+    width: 34px;
+    height: 34px;
+    font-size: 0.98rem;
+    margin: 0;
   }
 
   .fighter-name {
-    font-size: 0.92rem;
-    margin-bottom: 4px;
+    font-size: 0.82rem;
+    line-height: 1.1;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pip-row {
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .hp-pip {
+    width: 14px;
+    height: 6px;
   }
 
   .focus-readout {
-    margin-top: 4px;
-    font-size: 0.68rem;
+    margin-top: 0;
+    font-size: 0.6rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .duel-vs {
+    font-size: 0.92rem;
   }
 
   .intent-banner {
-    padding: 6px 10px;
+    padding: 5px 10px;
+  }
+
+  .intent-kicker {
+    font-size: 0.58rem;
+    margin-bottom: 1px;
   }
 
   .intent-title {
-    font-size: 1.05rem;
+    font-size: 0.94rem;
+    margin-bottom: 1px;
   }
 
   .intent-hint {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
   }
 }
 
