@@ -348,7 +348,16 @@ function setScreen(mode) {
   }
 }
 
-const WIDE_CONTAIN_SCENES = new Set(['train_friends.jpg', 'lake_dawn_exit.jpg', 'corridor_dawn_owls.jpg', 'seventh_blue_torches.jpg']);
+const WIDE_CONTAIN_SCENES = new Set([
+  'train_friends.jpg',
+  'kitchen_agata.jpg',
+  'classroom_vale.jpg',
+  'duel_hall_marek_r3.jpg',
+  'duel_hall_marek_duel.jpg',
+  'lake_dawn_exit.jpg',
+  'corridor_dawn_owls.jpg',
+  'seventh_blue_torches.jpg',
+]);
 
 function positionHotspots() {
   if (!hotspotLayer || !stagePane) return;
