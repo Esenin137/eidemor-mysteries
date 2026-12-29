@@ -217,7 +217,15 @@ function esc(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safePlayerName(value) {
+  return String(value == null ? '' : value)
+    .replace(/[<>&"'\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 40) || 'Путник';
 }
 
 function avatarFor(key) {
@@ -305,7 +313,7 @@ function createFreshState(name, gender) {
     cunning: 0,
     wit: 0,
     kind: 0,
-    n: name || 'Путник',
+    n: safePlayerName(name),
     f: '',
     items: [],
     inv: {},
@@ -1170,7 +1178,7 @@ function showScene(id, isRestore = false) {
     if (S.r) {
       const note = document.createElement('div');
       note.className = `outcome-note ${S._lastRollTier === 'ok' ? 'is-ok' : S._lastRollTier === 'fail' ? 'is-fail' : ''}`;
-      note.innerHTML = story.fx(S.r);
+      note.innerHTML = esc(story.fx(S.r)).replace(/\n/g, '<br>');
       storyScroll.appendChild(note);
       S.r = '';
       S._lastRollTier = '';
@@ -1261,7 +1269,7 @@ function showScene(id, isRestore = false) {
   if (S.r) {
     const note = document.createElement('div');
     note.className = `outcome-note ${S._lastRollTier === 'ok' ? 'is-ok' : S._lastRollTier === 'fail' ? 'is-fail' : ''}`;
-    note.innerHTML = (S._lastDiceInfo ? `<span class="outcome-dice">${esc(S._lastDiceInfo)}</span>` : '') + story.fx(S.r);
+    note.innerHTML = (S._lastDiceInfo ? `<span class="outcome-dice">${esc(S._lastDiceInfo)}</span>` : '') + esc(story.fx(S.r)).replace(/\n/g, '<br>');
     storyScroll.appendChild(note);
     S.r = '';
     S._lastDiceInfo = '';
@@ -1788,7 +1796,7 @@ function openHeroSheet() {
 // ==================== LIFECYCLE ====================
 function beginGame(gender) {
   audio.unlock();
-  const cleanName = (nameInput.value || '').trim().replace(/[<>&"]/g, '') || 'Путник';
+  const cleanName = safePlayerName(nameInput.value);
   S = createFreshState(cleanName, gender);
   ensureQuestArrays(S);
   story.setState(S);
@@ -1805,6 +1813,9 @@ function resumeGame() {
     const raw = localStorage.getItem('hq');
     if (!raw) return beginGame('m');
     S = JSON.parse(raw);
+    if (!S || typeof S !== 'object' || Array.isArray(S)) throw new Error('Некорректное сохранение');
+    S.n = safePlayerName(S.n);
+    S.r = typeof S.r === 'string' ? S.r.slice(0, 2000) : '';
     ensureQuestArrays(S);
     story.setState(S);
     setScreen('playing');
