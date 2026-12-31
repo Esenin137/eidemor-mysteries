@@ -2580,17 +2580,9 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
 
-// Clear any stale Service Worker registrations/caches from earlier builds
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations()
-    .then((regs) => Promise.all(regs.map((r) => r.unregister())))
-    .catch(() => {});
-}
-if (typeof caches !== 'undefined' && caches.keys) {
-  caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('hogwarts-quest-')).map((k) => caches.delete(k))))
-    .catch(() => {});
-}
+// Do not unregister Service Workers or clear origin-wide caches here.
+// The Android edition under /Android/ owns its offline cache and SW scope.
+// This game page does not register a Service Worker of its own.
 
 // Boot
 initParticles();
