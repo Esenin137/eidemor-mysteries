@@ -5286,3 +5286,46 @@ body[data-layout="book"] .stage-pane .montage-bar {
     max-width: 118px;
   }
 }
+
+
+/* Eidemor: keep fullscreen image close control consistent with the warm paper UI */
+body[data-layout="pages"] .lightbox-close,
+body[data-layout="desk"] .lightbox-close,
+body[data-layout="book"] .lightbox-close {
+  background: linear-gradient(180deg, #faf2de 0%, #ead8b2 100%);
+  border: 1px solid rgba(110, 74, 34, 0.48);
+  color: #352110;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 245, 0.72),
+    0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+body[data-layout="pages"] .lightbox-close:hover,
+body[data-layout="desk"] .lightbox-close:hover,
+body[data-layout="book"] .lightbox-close:hover {
+  background: linear-gradient(180deg, #fff9ea 0%, #f1e2c0 100%);
+  border-color: #7f4b21;
+  color: #241408;
+}
+
+body[data-layout="pages"] .lightbox-close:active,
+body[data-layout="desk"] .lightbox-close:active,
+body[data-layout="book"] .lightbox-close:active {
+  background: linear-gradient(180deg, #e8d4aa 0%, #d9c08f 100%);
+}
+
+body[data-layout="pages"] .lightbox-close:focus-visible,
+body[data-layout="desk"] .lightbox-close:focus-visible,
+body[data-layout="book"] .lightbox-close:focus-visible {
+  outline: 2px solid #7f4b21;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  body[data-layout="pages"] .lightbox-close,
+  body[data-layout="desk"] .lightbox-close,
+  body[data-layout="book"] .lightbox-close {
+    width: 44px;
+    height: 44px;
+  }
+}
