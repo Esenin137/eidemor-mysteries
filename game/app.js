@@ -12,6 +12,7 @@ import {
   CHARACTER_INTROS,
   CHOICE_STAGE_CUES,
   ENDING_STAGE_IMAGES,
+  SCENE_CHARACTERS,
 } from './quest-meta.js';
 import {
   computeSkillOdds,
@@ -458,6 +459,15 @@ function positionHotspots(targetLayer = null) {
     }
   }
 
+  // Keep any animated character layer locked to the exact contained image rect inside its own .stage-layer
+  const charLayer = activeLayer ? activeLayer.querySelector('.stage-char-layer') : null;
+  if (charLayer) {
+    charLayer.style.left = `${(imageRect.x - offX).toFixed(2)}px`;
+    charLayer.style.top = `${(imageRect.y - offY).toFixed(2)}px`;
+    charLayer.style.width = `${imageRect.width.toFixed(2)}px`;
+    charLayer.style.height = `${imageRect.height.toFixed(2)}px`;
+  }
+
   const pins = hotspotLayer.querySelectorAll('.hotspot-pin');
   if (!pins.length) return;
 
@@ -645,7 +655,91 @@ function playStageMontage(frames, fallbackKey = 'p1') {
   showStep(0, true);
 }
 
-function renderStageFile(file, { fallbackKey = null, closeup = false, caption = '' } = {}) {
+function resolveSceneStageMedia(sceneId, imgKey) {
+  const cfg = sceneId ? SCENE_CHARACTERS[sceneId] : null;
+  if (cfg) {
+    const hideChar = !!(cfg.hideWhenBoss && S?.boss);
+    return {
+      file: cfg.bgFile,
+      character: hideChar ? null : cfg,
+    };
+  }
+  return {
+    file: imgKey ? story.PH[imgKey] : '',
+    character: null,
+  };
+}
+
+function buildStageCharacterLayer(cfg, charSrc) {
+  const layer = document.createElement('div');
+  layer.className = 'stage-char-layer';
+  layer.dataset.charId = cfg.id;
+  layer.setAttribute('aria-hidden', 'true');
+
+  const anchor = document.createElement('div');
+  anchor.className = 'stage-char-anchor';
+  anchor.style.left = `${cfg.xPct}%`;
+  anchor.style.bottom = `${cfg.bottomPct}%`;
+  anchor.style.height = `${cfg.heightPct}%`;
+  anchor.style.aspectRatio = cfg.aspect;
+  anchor.style.transform = `translateX(-${cfg.anchorXPct}%)`;
+
+  const bounce = document.createElement('span');
+  bounce.className = 'stage-char-bounce';
+  bounce.style.left = `${cfg.anchorXPct}%`;
+  bounce.style.bottom = `${Math.max(0, cfg.shadowBottomPct - 0.8)}%`;
+  bounce.style.width = `${cfg.shadowWidthPct + 26}%`;
+
+  const shadow = document.createElement('span');
+  shadow.className = 'stage-char-shadow';
+  shadow.style.left = `${cfg.anchorXPct}%`;
+  shadow.style.bottom = `${cfg.shadowBottomPct}%`;
+  shadow.style.width = `${cfg.shadowWidthPct}%`;
+
+  const actor = document.createElement('div');
+  actor.className = `stage-char-actor is-${cfg.animation || 'calm'}`;
+
+  const img = document.createElement('img');
+  img.className = 'stage-char-img';
+  img.src = charSrc;
+  img.alt = '';
+  img.draggable = false;
+  actor.appendChild(img);
+
+  if (cfg.wandTip) {
+    const glow = document.createElement('span');
+    glow.className = 'stage-char-wand-glow';
+    glow.style.left = `${cfg.wandTip.xPct}%`;
+    glow.style.top = `${cfg.wandTip.yPct}%`;
+    actor.appendChild(glow);
+  }
+
+  anchor.appendChild(bounce);
+  anchor.appendChild(shadow);
+  anchor.appendChild(actor);
+  layer.appendChild(anchor);
+  return layer;
+}
+
+function loadSpriteImage(filename) {
+  return new Promise((resolve) => {
+    const resolved = resolveStageFile(filename);
+    const sprite = new Image();
+    let triedLegacy = false;
+    sprite.onload = () => resolve(sprite.src);
+    sprite.onerror = () => {
+      if (!triedLegacy) {
+        triedLegacy = true;
+        sprite.src = LEGACY_IMG_BASE + encodeURIComponent(resolved);
+        return;
+      }
+      resolve(null);
+    };
+    sprite.src = imgUrl(resolved);
+  });
+}
+
+function renderStageFile(file, { fallbackKey = null, closeup = false, caption = '', character = null } = {}) {
   const token = ++stageSwapToken;
   const resolvedFile = resolveStageFile(file);
   if (!resolvedFile) {
@@ -658,12 +752,17 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
     return;
   }
 
+  // Guard strictly against ever layering a transparent character over a baked-in portrait or closeup
+  const effectiveChar = (!closeup && character && character.bgFile === resolvedFile) ? character : null;
+  const charSrcPromise = effectiveChar ? loadSpriteImage(effectiveChar.sprite) : Promise.resolve(null);
+
   const probe = new Image();
   let triedLegacy = false;
   probe.alt = caption || locTitle.textContent || 'Иллюстрация сцены';
   probe.draggable = false;
 
-  probe.onload = () => {
+  probe.onload = async () => {
+    const charSrc = await charSrcPromise;
     if (token !== stageSwapToken) return;
     if (closeup) {
       currentCloseupMedia = {
@@ -675,6 +774,7 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
     // Always render two layers for every raster stage image (scenes & closeups):
     // 1. Decorative blurred continuation backdrop (non-interactive)
     // 2. Full crisp foreground image preserving exact natural aspect ratio
+    // 3. Optional synchronized character layer (loaded before swap, zero pop-in)
     const frag = document.createDocumentFragment();
     const bg = document.createElement('img');
     bg.src = probe.src;
@@ -685,6 +785,9 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
     probe.className = 'stage-contain-fg';
     frag.appendChild(bg);
     frag.appendChild(probe);
+    if (effectiveChar && charSrc) {
+      frag.appendChild(buildStageCharacterLayer(effectiveChar, charSrc));
+    }
     swapStageElement(frag, closeup, caption, true, resolvedFile);
   };
 
@@ -707,19 +810,19 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
   probe.src = imgUrl(resolvedFile);
 }
 
-function renderStageImage(imgKey) {
+function renderStageImage(imgKey, sceneId = null) {
   baseStageImgKey = imgKey;
   clearTimeout(choiceCueTimer);
   currentCloseupMedia = null;
-  const file = story.PH[imgKey];
-  renderStageFile(file, { fallbackKey: imgKey, closeup: false, caption: '' });
+  const media = resolveSceneStageMedia(sceneId, imgKey);
+  renderStageFile(media.file, { fallbackKey: imgKey, closeup: false, caption: '', character: media.character });
 }
 
 function restoreBaseStageImage() {
   if (!isCloseupActive) return;
   currentCloseupMedia = null;
-  const file = story.PH[baseStageImgKey];
-  renderStageFile(file, { fallbackKey: baseStageImgKey, closeup: false, caption: '' });
+  const media = resolveSceneStageMedia(S?.cur, baseStageImgKey);
+  renderStageFile(media.file, { fallbackKey: baseStageImgKey, closeup: false, caption: '', character: media.character });
 }
 
 function clearIntroTimers() {
@@ -1487,12 +1590,13 @@ function showScene(id, isRestore = false) {
     renderStageFile(cue.file, { fallbackKey: scene.i, closeup: true, caption: cue.caption });
     choiceCueTimer = setTimeout(() => {
       if (S && S.cur === id && inspectCard.hidden && duelStage.hidden) {
-        renderStageFile(story.PH[scene.i], { fallbackKey: scene.i, closeup: false, caption: '' });
+        const media = resolveSceneStageMedia(id, scene.i);
+        renderStageFile(media.file, { fallbackKey: scene.i, closeup: false, caption: '', character: media.character });
       }
     }, 3600);
   } else {
     pendingChoiceCue = null;
-    renderStageImage(scene.i);
+    renderStageImage(scene.i, id);
   }
   updateHeader();
   updateLuminaButton();
@@ -2515,6 +2619,12 @@ if (typeof ResizeObserver === 'function' && stagePane) {
   });
   stageResizeObserver.observe(stagePane);
 }
+
+const syncTabVisibility = () => {
+  document.body.classList.toggle('is-tab-hidden', document.hidden);
+};
+document.addEventListener('visibilitychange', syncTabVisibility);
+syncTabVisibility();
 
 const initialDisplayPrefs = loadDisplayPrefs();
 currentMirror = initialDisplayPrefs.mirror;
