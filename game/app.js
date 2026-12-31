@@ -31,10 +31,41 @@ import {
   advanceIntroQueue,
 } from './engine.js';
 import { audio } from './audio.js';
+import {
+  DISPLAY_PREFS_KEY,
+  LEGACY_VIEW_MODE_KEY,
+  VIEW_MODE_META,
+  VIEW_MODE_ORDER,
+  getModeMeta,
+  isOrientationMismatch,
+  parseDisplayPrefs,
+  serializeDisplayPrefs,
+  buildDeskSummaryData,
+  computeContainedImageRect,
+  projectHotspotToStage,
+} from './view-modes.js';
 
 const IMG_BASE = './%D0%98%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F/';
 const LEGACY_IMG_BASE = './images/';
 const imgUrl = (filename) => IMG_BASE + encodeURIComponent(filename);
+
+// Visual adaptation overrides keeping story-data.js & quest-meta.js untouched:
+// - platform.jpg -> existing platform_trolley.jpg (no Hogwarts Express / 9¾, canonical 12¼ + sweets trolley)
+// - castle.jpg -> castle_eidemor.jpg (original Eidemor gothic castle silhouette)
+// - lake_dawn_exit.jpg -> lake_dawn_eidemor.jpg (matching Eidemor castle at dawn)
+const STAGE_FILE_OVERRIDES = {
+  'platform.jpg': 'platform_trolley.jpg',
+  'castle.jpg': 'castle_eidemor.jpg',
+  'lake_dawn_exit.jpg': 'lake_dawn_eidemor.jpg',
+};
+const resolveStageFile = (filename) => (filename ? (STAGE_FILE_OVERRIDES[filename] || filename) : filename);
+
+const PILLAR_PASSAGE_MONTAGE = [
+  { file: 'pillar_approach.jpg', label: 'Перед колонной · 12 и 13', duration: 2000 },
+  { file: 'pillar_sprint.jpg', label: 'Разбег к колонне', duration: 1800 },
+  { file: 'pillar_portal.jpg', label: 'Сквозь кирпич', duration: 1800, flash: true },
+  { file: 'platform_trolley.jpg', label: 'Платформа 12¼', duration: 0, flash: true },
+];
 
 const story = createStoryContext({
   save: (state) => saveState(state),
@@ -66,12 +97,16 @@ const stageHint = $('stage-hint');
 const duelStage = $('duel-stage');
 
 const btnLumina = $('btn-lumina');
+const btnHint = $('btn-hint');
 const btnMute = $('btn-mute');
+const btnSettings = $('btn-settings');
 const btnMenu = $('btn-menu');
 const btnInstall = $('btn-install');
 const titleHints = $('title-hints');
-const btnViewDesktop = $('btn-view-desktop');
-const btnViewMobile = $('btn-view-mobile');
+const btnViewPages = $('btn-view-pages');
+const btnViewDesk = $('btn-view-desk');
+const btnViewBook = $('btn-view-book');
+const btnOpenPicker = $('btn-open-picker');
 
 const closeupBar = $('closeup-bar');
 const closeupLabel = $('closeup-label');
@@ -86,7 +121,28 @@ const choicesArea = $('choices-area');
 const dockClues = $('dock-clues');
 const dockBag = $('dock-bag');
 const dockMap = $('dock-map');
+const dockJournal = $('dock-journal');
 const dockHero = $('dock-hero');
+
+const deskMapCard = $('desk-map-card');
+const deskNoteCard = $('desk-note-card');
+const deskNoteTitle = $('desk-note-title');
+const deskNoteBody = $('desk-note-body');
+const deskNoteCount = $('desk-note-count');
+const deskTraitsCard = $('desk-traits-card');
+const deskTraitsList = $('desk-traits-list');
+const deskBagOpen = $('desk-bag-open');
+const deskItemsList = $('desk-items-list');
+const deskTokensList = $('desk-tokens-list');
+
+const orientationBanner = $('orientation-banner');
+const orientationBannerText = $('orientation-banner-text');
+const orientationBannerClose = $('orientation-banner-close');
+
+const layoutPicker = $('layout-picker');
+const pickerConfirm = $('picker-confirm');
+const pickerMirrorCheck = $('picker-mirror-check');
+const pickerCards = layoutPicker ? [...layoutPicker.querySelectorAll('.picker-card')] : [];
 
 const modalBackdrop = $('modal-backdrop');
 const modalCard = $('modal-card');
@@ -124,11 +180,20 @@ let introQueue = [];
 let introTimer = null;
 let introExitTimer = null;
 let choiceCueTimer = null;
+let montageTimer = null;
+let montageFlashTimer = null;
+let montageEl = null;
+let montageFlashEl = null;
 let pendingChoiceCue = null;
 let deferredInstallPrompt = null;
 let pendingInspectNotice = null;
 let lightboxFromInspect = false;
-const VIEW_MODE_KEY = 'hq_view';
+let currentDisplayMode = 'book';
+let currentMirror = false;
+let displayConfigured = false;
+let pickerDraftMode = 'book';
+let pickerDraftMirror = false;
+let orientationHintDismissed = false;
 
 // Fixed particle pool (zero-GC animation loop)
 const PARTICLE_COUNT = 38;
@@ -348,92 +413,88 @@ function setScreen(mode) {
   }
 }
 
-const WIDE_CONTAIN_SCENES = new Set([
-  'platform.jpg',
-  'train_friends.jpg',
-  'kitchen_agata.jpg',
-  'classroom_vale.jpg',
-  'duel_hall_marek_r3.jpg',
-  'duel_hall_marek_duel.jpg',
-  'lake_dawn_exit.jpg',
-  'corridor_dawn_owls.jpg',
-  'seventh_blue_torches.jpg',
-]);
+let activeStageFile = '';
 
-function positionHotspots() {
-  if (!hotspotLayer || !stagePane) return;
-  const pins = hotspotLayer.querySelectorAll('.hotspot-pin');
-  if (!pins.length) return;
-  const activeLayer = stageLayerA.classList.contains('is-active') ? stageLayerA
+function getActiveStageLayer() {
+  return stageLayerA.classList.contains('is-active') ? stageLayerA
     : stageLayerB.classList.contains('is-active') ? stageLayerB
     : null;
-  const img = activeLayer ? (activeLayer.querySelector('img.stage-contain-fg') || activeLayer.querySelector('img')) : null;
-  const paneRect = stagePane.getBoundingClientRect();
-  if (!paneRect.width || !paneRect.height) return;
+}
 
-  let drawX = 0, drawY = 0, drawW = paneRect.width, drawH = paneRect.height;
+function positionHotspots(targetLayer = null) {
+  if (!hotspotLayer || !stagePane) return;
+  const activeLayer = targetLayer || getActiveStageLayer();
+  const img = activeLayer ? (activeLayer.querySelector('img.stage-contain-fg') || activeLayer.querySelector('img')) : null;
+  const hostRect = hotspotLayer.getBoundingClientRect();
+  if (!hostRect.width || !hostRect.height) return;
+
+  const layerRect = activeLayer ? activeLayer.getBoundingClientRect() : (stageMedia ? stageMedia.getBoundingClientRect() : hostRect);
+  const boxW = layerRect.width || hostRect.width;
+  const boxH = layerRect.height || hostRect.height;
+  const offX = layerRect.left - hostRect.left;
+  const offY = layerRect.top - hostRect.top;
+
+  let imageRect = {
+    x: offX,
+    y: offY,
+    width: boxW,
+    height: boxH,
+    scale: 1,
+    hasFreeSpace: false,
+    isExactFit: true,
+  };
+
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-    const layerRect = activeLayer.getBoundingClientRect();
-    const boxW = layerRect.width || paneRect.width;
-    const boxH = layerRect.height || paneRect.height;
-    const offX = layerRect.left - paneRect.left;
-    const offY = layerRect.top - paneRect.top;
-    const isContain = activeLayer.classList.contains('is-contain-wide') || getComputedStyle(img).objectFit === 'contain';
-    const natR = img.naturalWidth / img.naturalHeight;
-    const boxR = boxW / boxH;
-    if (isContain) {
-      if (natR > boxR) {
-        drawW = boxW;
-        drawH = boxW / natR;
-        drawX = offX;
-        drawY = offY + (boxH - drawH) / 2;
-      } else {
-        drawH = boxH;
-        drawW = boxH * natR;
-        drawX = offX + (boxW - drawW) / 2;
-        drawY = offY;
-      }
-    } else {
-      if (natR > boxR) {
-        drawH = boxH;
-        drawW = boxH * natR;
-        drawX = offX + (boxW - drawW) / 2;
-        drawY = offY;
-      } else {
-        drawW = boxW;
-        drawH = boxW / natR;
-        drawX = offX;
-        drawY = offY + (boxH - drawH) / 2;
-      }
+    imageRect = computeContainedImageRect({
+      boxWidth: boxW,
+      boxHeight: boxH,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+      offsetX: offX,
+      offsetY: offY,
+    });
+    if (activeLayer) {
+      activeLayer.classList.toggle('is-exact-fit', imageRect.isExactFit);
     }
   }
 
+  const pins = hotspotLayer.querySelectorAll('.hotspot-pin');
+  if (!pins.length) return;
+
   pins.forEach((btn) => {
-    const px = Number(btn.dataset.x);
-    const py = Number(btn.dataset.y);
-    if (!Number.isFinite(px) || !Number.isFinite(py)) return;
-    const leftPct = Math.min(96, Math.max(4, ((drawX + (px / 100) * drawW) / paneRect.width) * 100));
-    const topPct = Math.min(95, Math.max(6, ((drawY + (py / 100) * drawH) / paneRect.height) * 100));
-    btn.style.left = `${leftPct.toFixed(2)}%`;
-    btn.style.top = `${topPct.toFixed(2)}%`;
+    const projected = projectHotspotToStage({
+      xPct: btn.dataset.x,
+      yPct: btn.dataset.y,
+      imageRect,
+      stageWidth: hostRect.width,
+      stageHeight: hostRect.height,
+    });
+    if (!projected) return;
+    btn.style.left = `${projected.leftPct.toFixed(4)}%`;
+    btn.style.top = `${projected.topPct.toFixed(4)}%`;
   });
 }
 
-function swapStageElement(node, isCloseup = false, captionText = '', isContainWide = false) {
+function swapStageElement(node, isCloseup = false, captionText = '', isContainScene = false, fileName = '') {
   const incoming = activeLayerKey === 'a' ? stageLayerB : stageLayerA;
   const outgoing = activeLayerKey === 'a' ? stageLayerA : stageLayerB;
   activeLayerKey = activeLayerKey === 'a' ? 'b' : 'a';
+  activeStageFile = fileName || '';
 
   incoming.innerHTML = '';
   incoming.classList.toggle('is-closeup', isCloseup);
-  incoming.classList.toggle('is-contain-wide', isContainWide && !isCloseup);
+  incoming.classList.toggle('is-contain-wide', isContainScene);
+  incoming.classList.toggle('is-exact-fit', false);
   if (node) incoming.appendChild(node);
+
+  positionHotspots(incoming);
 
   // Trigger crossfade cleanly on the next frame
   requestAnimationFrame(() => {
     incoming.classList.add('is-active');
     outgoing.classList.remove('is-active');
-    positionHotspots();
+    if (hotspotLayer) hotspotLayer.classList.remove('is-awaiting-image');
+    positionHotspots(incoming);
   });
 
   if (captionText) {
@@ -484,9 +545,110 @@ function closeLightbox() {
   }
 }
 
+function ensureMontageDom() {
+  if (!montageFlashEl) {
+    montageFlashEl = document.createElement('div');
+    montageFlashEl.className = 'stage-montage-flash';
+    montageFlashEl.setAttribute('aria-hidden', 'true');
+    stagePane.appendChild(montageFlashEl);
+  }
+  if (!montageEl) {
+    montageEl = document.createElement('div');
+    montageEl.className = 'montage-bar';
+    montageEl.hidden = true;
+    montageEl.setAttribute('role', 'group');
+    montageEl.setAttribute('aria-label', 'Склейка прохождения через колонну');
+    stagePane.appendChild(montageEl);
+  }
+}
+
+function clearStageMontage() {
+  clearTimeout(montageTimer);
+  clearTimeout(montageFlashTimer);
+  montageTimer = null;
+  montageFlashTimer = null;
+  if (montageFlashEl) montageFlashEl.classList.remove('is-active');
+  if (montageEl) {
+    montageEl.hidden = true;
+    montageEl.innerHTML = '';
+  }
+}
+
+function triggerMontageFlash() {
+  if (!montageFlashEl) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  clearTimeout(montageFlashTimer);
+  montageFlashEl.classList.add('is-active');
+  montageFlashTimer = setTimeout(() => {
+    if (montageFlashEl) montageFlashEl.classList.remove('is-active');
+  }, 190);
+}
+
+function playStageMontage(frames, fallbackKey = 'p1') {
+  clearStageMontage();
+  ensureMontageDom();
+  if (!Array.isArray(frames) || frames.length === 0) return;
+
+  // Preload all montage frames so transitions stay seamless
+  frames.forEach((frame) => {
+    const pre = new Image();
+    pre.src = imgUrl(resolveStageFile(frame.file));
+  });
+
+  const stepsWrap = document.createElement('span');
+  stepsWrap.className = 'montage-steps';
+  const labelEl = document.createElement('span');
+  labelEl.className = 'montage-step-label';
+  const replayBtn = document.createElement('button');
+  replayBtn.type = 'button';
+  replayBtn.className = 'montage-replay-btn';
+  replayBtn.textContent = '↻ Повтор';
+  replayBtn.setAttribute('aria-label', 'Повторить прохождение через колонну');
+
+  const dots = frames.map((frame, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'montage-dot';
+    dot.setAttribute('aria-label', `Кадр ${i + 1}: ${frame.label}`);
+    dot.onclick = () => showStep(i, false);
+    stepsWrap.appendChild(dot);
+    return dot;
+  });
+
+  replayBtn.onclick = () => showStep(0, true);
+  montageEl.innerHTML = '';
+  montageEl.appendChild(stepsWrap);
+  montageEl.appendChild(labelEl);
+  montageEl.appendChild(replayBtn);
+  montageEl.hidden = false;
+
+  const showStep = (idx, autoAdvance) => {
+    clearTimeout(montageTimer);
+    montageTimer = null;
+    const frame = frames[idx];
+    if (!frame) return;
+    dots.forEach((d, di) => {
+      d.classList.toggle('is-active', di === idx);
+      d.setAttribute('aria-pressed', di === idx ? 'true' : 'false');
+    });
+    labelEl.textContent = frame.label;
+    if (frame.flash) triggerMontageFlash();
+    // Label is displayed inside .montage-bar; keep #stage-caption empty to avoid ghost text behind it.
+    renderStageFile(frame.file, { fallbackKey, closeup: false, caption: '' });
+    if (autoAdvance && idx < frames.length - 1 && frame.duration > 0) {
+      montageTimer = setTimeout(() => {
+        showStep(idx + 1, true);
+      }, frame.duration);
+    }
+  };
+
+  showStep(0, true);
+}
+
 function renderStageFile(file, { fallbackKey = null, closeup = false, caption = '' } = {}) {
   const token = ++stageSwapToken;
-  if (!file) {
+  const resolvedFile = resolveStageFile(file);
+  if (!resolvedFile) {
     const svgHtml = fallbackKey ? (typeof story.I[fallbackKey] === 'function' ? story.I[fallbackKey]() : story.I[fallbackKey]) : '';
     const wrap = document.createElement('div');
     wrap.style.width = '100%';
@@ -505,32 +667,32 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
     if (token !== stageSwapToken) return;
     if (closeup) {
       currentCloseupMedia = {
-        file,
-        title: currentCloseupMedia?.file === file && currentCloseupMedia?.title ? currentCloseupMedia.title : (caption || 'Крупный план'),
-        desc: currentCloseupMedia?.file === file ? (currentCloseupMedia?.desc || '') : '',
+        file: resolvedFile,
+        title: currentCloseupMedia?.file === resolvedFile && currentCloseupMedia?.title ? currentCloseupMedia.title : (caption || 'Крупный план'),
+        desc: currentCloseupMedia?.file === resolvedFile ? (currentCloseupMedia?.desc || '') : '',
       };
     }
-    if (WIDE_CONTAIN_SCENES.has(file) && !closeup) {
-      const frag = document.createDocumentFragment();
-      const bg = document.createElement('img');
-      bg.src = probe.src;
-      bg.alt = '';
-      bg.className = 'stage-ambient-bg';
-      bg.setAttribute('aria-hidden', 'true');
-      probe.className = 'stage-contain-fg';
-      frag.appendChild(bg);
-      frag.appendChild(probe);
-      swapStageElement(frag, closeup, caption, true);
-    } else {
-      swapStageElement(probe, closeup, caption, false);
-    }
+    // Always render two layers for every raster stage image (scenes & closeups):
+    // 1. Decorative blurred continuation backdrop (non-interactive)
+    // 2. Full crisp foreground image preserving exact natural aspect ratio
+    const frag = document.createDocumentFragment();
+    const bg = document.createElement('img');
+    bg.src = probe.src;
+    bg.alt = '';
+    bg.draggable = false;
+    bg.className = 'stage-ambient-bg';
+    bg.setAttribute('aria-hidden', 'true');
+    probe.className = 'stage-contain-fg';
+    frag.appendChild(bg);
+    frag.appendChild(probe);
+    swapStageElement(frag, closeup, caption, true, resolvedFile);
   };
 
   probe.onerror = () => {
     if (token !== stageSwapToken) return;
     if (!triedLegacy) {
       triedLegacy = true;
-      probe.src = LEGACY_IMG_BASE + encodeURIComponent(file);
+      probe.src = LEGACY_IMG_BASE + encodeURIComponent(resolvedFile);
       return;
     }
     const key = fallbackKey || baseStageImgKey;
@@ -542,7 +704,7 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
     swapStageElement(wrap, closeup, caption);
   };
 
-  probe.src = imgUrl(file);
+  probe.src = imgUrl(resolvedFile);
 }
 
 function renderStageImage(imgKey) {
@@ -667,6 +829,58 @@ function updateDock() {
   dockBag.querySelector('.dock-label').textContent = `Сумка (${(S.items || []).length})`;
   const houseLabel = S.f ? `${story.F[S.f][0]}` : 'Характер';
   dockHero.querySelector('.dock-label').textContent = houseLabel;
+  renderDeskWidgets();
+}
+
+function renderDeskWidgets() {
+  if (!S || !deskTraitsList || !deskItemsList || !deskTokensList) return;
+  const data = buildDeskSummaryData(S, story, {
+    itemArt: ITEM_ART,
+    hotspots: HOTSPOTS,
+    clues: CLUES,
+  });
+
+  if (deskNoteTitle) deskNoteTitle.textContent = data.noteTitle;
+  if (deskNoteBody) deskNoteBody.textContent = data.noteBody;
+  if (deskNoteCount) deskNoteCount.textContent = `Улики: ${data.clueCount}/${data.totalClues}`;
+
+  deskTraitsList.innerHTML = data.traits
+    .map((t) => `<div class="desk-trait-row"><span>${esc(t.label)}</span><strong>${t.value}</strong></div>`)
+    .join('');
+
+  if (data.items.length === 0) {
+    deskItemsList.innerHTML = `<span class="desk-empty-note">Сумка пуста</span>`;
+  } else {
+    deskItemsList.innerHTML = data.items
+      .slice(0, 6)
+      .map((item) => {
+        const icon = item.art
+          ? `<img src="${imgUrl(item.art)}" alt="${esc(item.name)}" />`
+          : `<span class="desk-item-fallback" aria-hidden="true">✦</span>`;
+        return `<button type="button" class="desk-item-chip" data-item-name="${esc(item.name)}" title="${esc(item.name)}">${icon}<span class="desk-item-name">${esc(item.name)}</span></button>`;
+      })
+      .join('');
+    deskItemsList.querySelectorAll('.desk-item-chip').forEach((btn) => {
+      btn.onclick = () => openBag();
+    });
+  }
+
+  if (data.tokens.length === 0) {
+    deskTokensList.innerHTML = `<span class="desk-empty-note">Нет меток</span>`;
+  } else {
+    deskTokensList.innerHTML = data.tokens
+      .map((tok) => `<button type="button" class="desk-token-btn ${tok.visited ? 'is-visited' : ''} ${tok.lumina ? 'is-lumina' : ''}" data-token-idx="${tok.idx}" ${tok.lumina && !luminaOn ? 'data-needs-lumina="1"' : ''}>${esc(tok.label)}</button>`)
+      .join('');
+    deskTokensList.querySelectorAll('.desk-token-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.tokenIdx);
+        const pinBtns = hotspotLayer ? hotspotLayer.querySelectorAll('.hotspot-pin') : [];
+        if (pinBtns[idx]) {
+          pinBtns[idx].click();
+        }
+      };
+    });
+  }
 }
 
 function renderHotspots(sceneId, sceneObj) {
@@ -701,6 +915,12 @@ function renderHotspots(sceneId, sceneObj) {
     btn.onclick = () => handleHotspotClick(sceneId, sceneObj, pin, idx, btn);
     hotspotLayer.appendChild(btn);
   });
+  const expectedFile = resolveStageFile(sceneObj?.i ? (story.PH[sceneObj.i] || '') : '');
+  if (expectedFile && activeStageFile !== expectedFile && !isCloseupActive) {
+    hotspotLayer.classList.add('is-awaiting-image');
+  } else {
+    hotspotLayer.classList.remove('is-awaiting-image');
+  }
   positionHotspots();
 
   const isTouchView = document.body.dataset.view === 'mobile';
@@ -1161,15 +1381,27 @@ function showScene(id, isRestore = false) {
     introQueue = [];
     hideCharacterIntro(false);
     clearTimeout(choiceCueTimer);
+    clearStageMontage();
     stagePane.classList.remove('is-inspecting');
     stagePane.classList.remove('has-intro');
     audio.playPage();
-    if (pendingChoiceCue?.file) {
+    // Separate railway station arrival (pr2>p0) from the magical platform (p1),
+    // and stage p0>p1 as a 4-beat cinematic passage through the brick pillar.
+    const trImgKey = tk === 'pr2>p0' ? 'station' : tr[0];
+    if (tk === 'p0>p1') {
       baseStageImgKey = tr[0];
-      renderStageFile(pendingChoiceCue.file, { fallbackKey: tr[0], closeup: true, caption: pendingChoiceCue.caption });
+      pendingChoiceCue = null;
+      playStageMontage(PILLAR_PASSAGE_MONTAGE, tr[0]);
+    } else if (tk === 'pr2>p0') {
+      // Show the genuine railway station arrival instead of the preceding wand closeup cue.
+      pendingChoiceCue = null;
+      renderStageImage(trImgKey);
+    } else if (pendingChoiceCue?.file) {
+      baseStageImgKey = trImgKey;
+      renderStageFile(pendingChoiceCue.file, { fallbackKey: trImgKey, closeup: true, caption: pendingChoiceCue.caption });
       pendingChoiceCue = null;
     } else {
-      renderStageImage(tr[0]);
+      renderStageImage(trImgKey);
     }
     hotspotLayer.innerHTML = '';
     stageHint.textContent = '';
@@ -1242,6 +1474,7 @@ function showScene(id, isRestore = false) {
   introQueue = [];
   hideCharacterIntro(false);
   clearTimeout(choiceCueTimer);
+  clearStageMontage();
   const endingOverride = ENDING_STAGE_IMAGES[id];
   if (endingOverride?.file) {
     baseStageImgKey = scene.i;
@@ -1793,6 +2026,142 @@ function openHeroSheet() {
   openModal(esc(S.n || 'Герой'), houseHtml + traitsHtml + relHtml + metHtml, true);
 }
 
+function openJournal() {
+  audio.playPage();
+  const clues = S.clues || [];
+  const deds = S.deductions || [];
+  const visitedIds = Object.keys(S.vis || {}).filter((id) => S.vis[id] && story.LOC[id]);
+  const visitedList = visitedIds
+    .slice(-12)
+    .reverse()
+    .map((id) => `<li><strong>${esc(story.LOC[id][1])}</strong>${S.cur === id ? ' · сейчас здесь' : ''}</li>`)
+    .join('');
+
+  const clueList = clues.length
+    ? `<ul class="journal-list">${clues.map((cid) => {
+        const c = CLUES[cid];
+        return c ? `<li><strong>${esc(c.title)}</strong><span>${esc(c.summary)}</span></li>` : '';
+      }).join('')}</ul>`
+    : `<p class="journal-empty">Записанных улик пока нет. Осматривайте локации и нажимайте на светящиеся метки.</p>`;
+
+  const dedList = deds.length
+    ? `<h3 class="journal-sec-title">Озарения (${deds.length}/${DEDUCTIONS.length})</h3>
+       <ul class="journal-list">${deds.map((did) => {
+         const d = DEDUCTIONS.find((x) => x.id === did);
+         return d ? `<li><strong>${esc(d.title)}</strong><span>${esc(d.summary)}</span></li>` : '';
+       }).join('')}</ul>`
+    : '';
+
+  const html = `
+    <div class="journal-wrap">
+      <div class="journal-summary-row">
+        <span>Локация: <strong>${esc(story.LOC[S.cur]?.[1] || 'Эйдемор')}</strong></span>
+        <span>${S.day ? esc(S.day) : 'Первый курс'}</span>
+      </div>
+      <h3 class="journal-sec-title">Улики (${clues.length}/${Object.keys(CLUES).length})</h3>
+      ${clueList}
+      ${dedList}
+      <h3 class="journal-sec-title">Недавние места (${visitedIds.length})</h3>
+      ${visitedList ? `<ul class="journal-places">${visitedList}</ul>` : `<p class="journal-empty">Путешествие только начинается.</p>`}
+      <div class="journal-actions">
+        <button type="button" class="btn-secondary" id="journal-open-board">Открыть доску улик</button>
+        <button type="button" class="btn-secondary" id="journal-open-map">Открыть карту</button>
+      </div>
+    </div>
+  `;
+
+  openModal('Журнал расследования', html);
+  const bBoard = $('journal-open-board');
+  const bMap = $('journal-open-map');
+  if (bBoard) bBoard.onclick = () => openEvidenceBoard();
+  if (bMap) bMap.onclick = () => openMap();
+}
+
+function openHint() {
+  audio.playTick();
+  const pins = HOTSPOTS[S.cur] || [];
+  const unvisited = pins.filter((p, idx) => !S.ux?.[`${S.cur}|hs|${idx}`] && !p.lumina);
+  const luminaHidden = pins.filter((p, idx) => !S.ux?.[`${S.cur}|hs|${idx}`] && p.lumina);
+  const availDeds = getAvailableDeductions(S.clues || [], S.deductions || [], DEDUCTIONS);
+
+  const lines = [];
+  if (unvisited.length > 0) {
+    lines.push(`<p>В текущей сцене остались неосмотренные детали (<strong>${unvisited.length}</strong>): ${unvisited.map((p) => `«${esc(p.label)}»`).join(', ')}.</p>`);
+  } else if (pins.length > 0) {
+    lines.push('<p>Все обычные точки осмотра в этой сцене уже изучены.</p>');
+  } else {
+    lines.push('<p>Эта сцена ведёт сюжет дальше — выберите одно из действий внизу.</p>');
+  }
+
+  if (luminaHidden.length > 0 && !btnLumina.hidden) {
+    lines.push(`<p>Здесь спрятан скрытый знак (<strong>${luminaHidden.length}</strong>). Включите заклинание <strong>Люмина</strong>${currentDisplayMode === 'pages' ? ' кнопкой с солнцем' : ' [L]'}, чтобы проявить его.</p>`);
+  }
+  if (availDeds.length > 0) {
+    lines.push(`<p>У вас уже достаточно улик для нового озарения (<strong>${availDeds.length}</strong>). Откройте <strong>Улики</strong>, чтобы связать находки.</p>`);
+  }
+
+  const modeMeta = getModeMeta(currentDisplayMode);
+  lines.push(`<p class="hint-foot-note">Оформление сейчас: <strong>${esc(modeMeta.title)}</strong>. Сменить его можно в настройках (шестерёнка) без потери прогресса.</p>`);
+
+  openModal('Подсказка', `<div class="hint-modal-body">${lines.join('')}</div>`, true);
+}
+
+function openDisplaySettings() {
+  audio.playTick();
+  const modeCards = VIEW_MODE_ORDER.map((id) => {
+    const m = VIEW_MODE_META[id];
+    const active = currentDisplayMode === id;
+    return `
+      <button type="button" class="settings-mode-card ${active ? 'is-active' : ''}" data-set-mode="${id}" aria-pressed="${active ? 'true' : 'false'}">
+        <strong>${esc(m.title)}</strong>
+        <span class="settings-mode-orient">${esc(m.orientationLabel)}</span>
+        <span class="settings-mode-desc">${esc(m.description)}</span>
+      </button>
+    `;
+  }).join('');
+
+  const html = `
+    <div class="settings-wrap">
+      <p class="settings-lead">Переключение оформления не сбрасывает текущую сцену, инвентарь и сохранения.</p>
+      <div class="settings-mode-grid">${modeCards}</div>
+      <label class="mirror-toggle settings-mirror-row" for="settings-mirror-check">
+        <input id="settings-mirror-check" type="checkbox" ${currentMirror ? 'checked' : ''} />
+        <span>
+          <strong>Отзеркаливание страниц («Книга»)</strong>
+          <small>Меняет местами текст и игровую сцену целиком. Тексты, иллюстрации, портреты и метки не отражаются.</small>
+        </span>
+      </label>
+      <div class="settings-foot-actions">
+        <button type="button" class="btn-secondary" id="settings-open-picker">Показать экран выбора с превью</button>
+      </div>
+    </div>
+  `;
+
+  openModal('Оформление и настройки', html);
+
+  modalBody.querySelectorAll('.settings-mode-card').forEach((btn) => {
+    btn.onclick = () => {
+      const next = btn.dataset.setMode;
+      applyDisplayMode(next, { persist: true, requestOrientation: true });
+      renderDeskWidgets();
+      openDisplaySettings();
+    };
+  });
+  const chk = $('settings-mirror-check');
+  if (chk) {
+    chk.onchange = () => {
+      setMirrorEnabled(chk.checked, true);
+    };
+  }
+  const btnReopen = $('settings-open-picker');
+  if (btnReopen) {
+    btnReopen.onclick = () => {
+      closeModal();
+      showLayoutPicker();
+    };
+  }
+}
+
 // ==================== LIFECYCLE ====================
 function beginGame(gender) {
   audio.unlock();
@@ -1832,6 +2201,7 @@ function startNewScreen() {
   introQueue = [];
   pendingChoiceCue = null;
   clearTimeout(choiceCueTimer);
+  clearStageMontage();
   hideCharacterIntro(false);
   stageCaption.hidden = true;
   stagePane.classList.remove('lumina-active', 'is-closeup', 'is-inspecting', 'has-intro');
@@ -1845,14 +2215,20 @@ btnStartM.onclick = () => beginGame('m');
 btnStartF.onclick = () => beginGame('f');
 btnResume.onclick = () => resumeGame();
 
-btnLumina.onclick = () => {
-  luminaOn = !luminaOn;
-  updateLuminaButton();
-  if (luminaOn) {
-    audio.playLumina();
-    showToast('Люмина активна — водите курсором по сцене');
-  }
-};
+if (btnLumina) {
+  btnLumina.onclick = () => {
+    luminaOn = !luminaOn;
+    updateLuminaButton();
+    renderDeskWidgets();
+    if (luminaOn) {
+      audio.playLumina();
+      showToast('Люмина активна — водите курсором по сцене');
+    }
+  };
+}
+
+if (btnHint) btnHint.onclick = () => openHint();
+if (btnSettings) btnSettings.onclick = () => openDisplaySettings();
 
 btnMute.onclick = () => {
   audio.toggle();
@@ -1867,7 +2243,13 @@ btnMenu.onclick = () => {
 dockClues.onclick = () => openEvidenceBoard();
 dockBag.onclick = () => openBag();
 dockMap.onclick = () => openMap();
+if (dockJournal) dockJournal.onclick = () => openJournal();
 dockHero.onclick = () => openHeroSheet();
+
+if (deskMapCard) deskMapCard.onclick = () => openMap();
+if (deskNoteCard) deskNoteCard.onclick = () => openEvidenceBoard();
+if (deskTraitsCard) deskTraitsCard.onclick = () => openHeroSheet();
+if (deskBagOpen) deskBagOpen.onclick = () => openBag();
 
 charIntroEl.onclick = () => hideCharacterIntro(true);
 
@@ -1946,55 +2328,204 @@ if (btnInstall) {
 }
 updateInstallButton();
 
-// ==================== PC / PHONE VIEW MODE SWITCHER ====================
-function detectDefaultViewMode() {
+// ==================== UNIFIED DISPLAY MODE SWITCHER (PAGES / DESK / BOOK) ====================
+function loadDisplayPrefs() {
+  let rawPrefs = null;
+  let legacyView = null;
   try {
-    const saved = localStorage.getItem(VIEW_MODE_KEY);
-    if (saved === 'desktop' || saved === 'mobile') return saved;
+    rawPrefs = localStorage.getItem(DISPLAY_PREFS_KEY);
+    legacyView = localStorage.getItem(LEGACY_VIEW_MODE_KEY);
   } catch {}
-  return window.innerWidth <= 900 ? 'mobile' : 'desktop';
+  return parseDisplayPrefs(rawPrefs, legacyView, window.innerWidth);
 }
 
-function applyViewMode(mode, persist = false) {
-  const safeMode = mode === 'mobile' ? 'mobile' : 'desktop';
-  document.body.dataset.view = safeMode;
-  if (btnViewDesktop) {
-    btnViewDesktop.classList.toggle('is-active', safeMode === 'desktop');
-    btnViewDesktop.setAttribute('aria-pressed', safeMode === 'desktop' ? 'true' : 'false');
-  }
-  if (btnViewMobile) {
-    btnViewMobile.classList.toggle('is-active', safeMode === 'mobile');
-    btnViewMobile.setAttribute('aria-pressed', safeMode === 'mobile' ? 'true' : 'false');
-  }
-  if (titleHints) {
-    titleHints.textContent = safeMode === 'mobile'
-      ? 'Касайтесь меток на сцене · Находки сразу сохраняются в сумку и улики'
-      : 'Enter начать · 1–4 выбор · E улики · I сумка · M карта · L Люмина · S звук';
-  }
-  if (persist) {
-    try {
-      localStorage.setItem(VIEW_MODE_KEY, safeMode);
-    } catch {}
-  }
-}
-
-if (btnViewDesktop) btnViewDesktop.onclick = () => applyViewMode('desktop', true);
-if (btnViewMobile) btnViewMobile.onclick = () => applyViewMode('mobile', true);
-window.addEventListener('resize', () => {
+function persistDisplayPrefs() {
   try {
-    if (!localStorage.getItem(VIEW_MODE_KEY)) {
-      applyViewMode(window.innerWidth <= 900 ? 'mobile' : 'desktop', false);
+    localStorage.setItem(
+      DISPLAY_PREFS_KEY,
+      serializeDisplayPrefs({
+        mode: currentDisplayMode,
+        mirror: currentMirror,
+        configured: displayConfigured,
+      }),
+    );
+    // Keep legacy key mirrored so older tools stay compatible
+    localStorage.setItem(LEGACY_VIEW_MODE_KEY, getModeMeta(currentDisplayMode).bodyView);
+  } catch {}
+}
+
+function requestPreferredOrientation(mode) {
+  const target = getModeMeta(mode).orientation;
+  // Clean hook for future Android Activity / WebView shell integration
+  try {
+    window.dispatchEvent(new CustomEvent('eidemor:orientation', { detail: { mode, orientation: target } }));
+    if (window.AndroidOrientation && typeof window.AndroidOrientation.setOrientation === 'function') {
+      window.AndroidOrientation.setOrientation(target);
+      return;
     }
   } catch {}
-});
-applyViewMode(detectDefaultViewMode(), false);
 
-// Mouse parallax & Lumina lantern tracking on stage
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock(target).catch(() => {
+        updateOrientationBanner();
+      });
+    }
+  } catch {
+    updateOrientationBanner();
+  }
+}
+
+function updateOrientationBanner() {
+  if (!orientationBanner || !orientationBannerText) return;
+  if (orientationHintDismissed || (layoutPicker && !layoutPicker.hidden)) {
+    orientationBanner.hidden = true;
+    return;
+  }
+  const mismatch = isOrientationMismatch(currentDisplayMode, window.innerWidth, window.innerHeight);
+  if (!mismatch) {
+    orientationBanner.hidden = true;
+    return;
+  }
+  const meta = getModeMeta(currentDisplayMode);
+  orientationBannerText.textContent = meta.orientation === 'landscape'
+    ? `Оформление «${meta.title}» лучше выглядит горизонтально. Поверните устройство или смените оформление в настройках.`
+    : `Оформление «${meta.title}» рассчитано на вертикальный экран. Поверните устройство или выберите «Книгу» / «Стол с книгой».`;
+  orientationBanner.hidden = false;
+}
+
+function applyDisplayMode(mode, { persist = false, requestOrientation = false } = {}) {
+  const meta = getModeMeta(mode);
+  currentDisplayMode = meta.id;
+  document.body.dataset.layout = meta.id;
+  document.body.dataset.view = meta.bodyView;
+  document.body.dataset.mirror = currentMirror ? 'true' : 'false';
+
+  const modeButtons = [
+    [btnViewPages, 'pages'],
+    [btnViewDesk, 'desk'],
+    [btnViewBook, 'book'],
+  ];
+  for (const [btn, id] of modeButtons) {
+    if (!btn) continue;
+    const active = meta.id === id;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
+  if (titleHints) {
+    titleHints.textContent = meta.id === 'pages'
+      ? 'Касайтесь меток на сцене · Находки сразу сохраняются в сумку и улики'
+      : 'Enter начать · 1–4 выбор · E улики · I сумка · M карта · J журнал · H подсказка · L Люмина';
+  }
+
+  orientationHintDismissed = false;
+  if (persist) {
+    displayConfigured = true;
+    persistDisplayPrefs();
+  }
+  if (requestOrientation) {
+    requestPreferredOrientation(meta.id);
+  }
+  updateOrientationBanner();
+  renderDeskWidgets();
+  requestAnimationFrame(() => positionHotspots());
+  setTimeout(() => positionHotspots(), 140);
+}
+
+function setMirrorEnabled(enabled, persist = true) {
+  currentMirror = Boolean(enabled);
+  document.body.dataset.mirror = currentMirror ? 'true' : 'false';
+  if (pickerMirrorCheck) pickerMirrorCheck.checked = currentMirror;
+  if (persist) {
+    persistDisplayPrefs();
+  }
+  requestAnimationFrame(() => positionHotspots());
+  setTimeout(() => positionHotspots(), 140);
+}
+
+function syncPickerSelection() {
+  pickerCards.forEach((card) => {
+    const active = card.dataset.pickMode === pickerDraftMode;
+    card.classList.toggle('is-selected', active);
+    card.setAttribute('aria-checked', active ? 'true' : 'false');
+  });
+  if (pickerMirrorCheck) {
+    pickerMirrorCheck.checked = pickerDraftMirror;
+    const row = pickerMirrorCheck.closest('.mirror-toggle');
+    if (row) row.classList.toggle('is-dimmed', pickerDraftMode !== 'book');
+  }
+}
+
+function showLayoutPicker() {
+  if (!layoutPicker) return;
+  pickerDraftMode = currentDisplayMode;
+  pickerDraftMirror = currentMirror;
+  syncPickerSelection();
+  layoutPicker.hidden = false;
+  if (orientationBanner) orientationBanner.hidden = true;
+}
+
+function hideLayoutPicker() {
+  if (!layoutPicker) return;
+  layoutPicker.hidden = true;
+  updateOrientationBanner();
+}
+
+pickerCards.forEach((card) => {
+  card.onclick = () => {
+    pickerDraftMode = card.dataset.pickMode;
+    syncPickerSelection();
+  };
+});
+if (pickerMirrorCheck) {
+  pickerMirrorCheck.onchange = () => {
+    pickerDraftMirror = pickerMirrorCheck.checked;
+  };
+}
+if (pickerConfirm) {
+  pickerConfirm.onclick = () => {
+    currentMirror = pickerDraftMirror;
+    displayConfigured = true;
+    hideLayoutPicker();
+    applyDisplayMode(pickerDraftMode, { persist: true, requestOrientation: true });
+    audio.playTick();
+  };
+}
+
+if (btnViewPages) btnViewPages.onclick = () => applyDisplayMode('pages', { persist: true, requestOrientation: true });
+if (btnViewDesk) btnViewDesk.onclick = () => applyDisplayMode('desk', { persist: true, requestOrientation: true });
+if (btnViewBook) btnViewBook.onclick = () => applyDisplayMode('book', { persist: true, requestOrientation: true });
+if (btnOpenPicker) btnOpenPicker.onclick = () => showLayoutPicker();
+if (orientationBannerClose) {
+  orientationBannerClose.onclick = () => {
+    orientationHintDismissed = true;
+    orientationBanner.hidden = true;
+  };
+}
+
+window.addEventListener('resize', () => {
+  updateOrientationBanner();
+  positionHotspots();
+});
+
+if (typeof ResizeObserver === 'function' && stagePane) {
+  const stageResizeObserver = new ResizeObserver(() => {
+    positionHotspots();
+  });
+  stageResizeObserver.observe(stagePane);
+}
+
+const initialDisplayPrefs = loadDisplayPrefs();
+currentMirror = initialDisplayPrefs.mirror;
+displayConfigured = initialDisplayPrefs.configured;
+applyDisplayMode(initialDisplayPrefs.mode, { persist: false, requestOrientation: false });
+
+// Lumina lantern tracking on stage (no transform parallax so image & hotspots stay locked pixel-for-pixel)
 stagePane.addEventListener('pointermove', (e) => {
   const rect = stagePane.getBoundingClientRect();
   const px = (e.clientX - rect.left) / Math.max(1, rect.width);
   const py = (e.clientY - rect.top) / Math.max(1, rect.height);
-  stageMedia.style.transform = `translate(${(0.5 - px) * 10}px, ${(0.5 - py) * 8}px) scale(1.02)`;
   luminaMask.style.setProperty('--lx', `${px * 100}%`);
   luminaMask.style.setProperty('--ly', `${py * 100}%`);
 });
@@ -2010,10 +2541,15 @@ titleScreen.addEventListener('pointermove', (e) => {
 window.addEventListener('keydown', (e) => {
   const state = document.body.dataset.state;
   if (e.key === 'Escape') {
-    if (lightbox && !lightbox.hidden) closeLightbox();
+    if (layoutPicker && !layoutPicker.hidden && displayConfigured) hideLayoutPicker();
+    else if (lightbox && !lightbox.hidden) closeLightbox();
     else if (!modalBackdrop.hidden && !isRolling) closeModal();
     else if (!inspectCard.hidden) closeInspectCard();
     else if (!charIntroEl.hidden) hideCharacterIntro(true);
+    return;
+  }
+  if (layoutPicker && !layoutPicker.hidden) {
+    if (e.key === 'Enter' && pickerConfirm) pickerConfirm.click();
     return;
   }
   if (state === 'title') {
@@ -2029,6 +2565,8 @@ window.addEventListener('keydown', (e) => {
   if (k === 'e' || k === 'у') openEvidenceBoard();
   else if (k === 'i' || k === 'ш') openBag();
   else if (k === 'm' || k === 'ь') openMap();
+  else if (k === 'j' || k === 'о') openJournal();
+  else if (k === 'h' || k === 'р') openHint();
   else if (k === 'c' || k === 'с') openHeroSheet();
   else if (k === 'l' || k === 'д') { if (!btnLumina.hidden) btnLumina.click(); }
   else if (k === 's' || k === 'ы') { audio.toggle(); updateMuteIcon(); }
@@ -2063,4 +2601,7 @@ if (params.get('autostart') === '1') {
   beginGame('m');
 } else {
   setScreen('title');
+  if (!displayConfigured) {
+    showLayoutPicker();
+  }
 }

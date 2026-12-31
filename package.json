@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check game/story-data.js && node --check game/quest-meta.js && node --check game/engine.js && node --check game/audio.js && node --check game/app.js",
-    "lint": "node --check server.js && node --check game/story-data.js && node --check game/quest-meta.js && node --check game/engine.js && node --check game/audio.js && node --check game/app.js && node --test game/engine.test.js"
+    "build": "node --check server.js && node --check game/story-data.js && node --check game/quest-meta.js && node --check game/engine.js && node --check game/audio.js && node --check game/app.js && node --check game/story-validator.js && node --check game/view-modes.js",
+    "lint": "node --check server.js && node --check game/story-data.js && node --check game/quest-meta.js && node --check game/engine.js && node --check game/audio.js && node --check game/app.js && node --check game/story-validator.js && node --check game/view-modes.js && node --test game/engine.test.js game/story-validator.test.js game/view-modes.test.js",
+    "validate:story": "node game/story-validator.js"
   },
   "dependencies": {
     "express": "^4.21.2"

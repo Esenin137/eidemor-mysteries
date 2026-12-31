@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" />
   <link rel="stylesheet" href="./game/quest.css" />
 </head>
-<body data-state="title">
+<body data-state="title" data-layout="book" data-mirror="false">
 
   <!-- TITLE SCREEN -->
   <section id="title-screen" class="title-screen" aria-label="Главный экран">
@@ -66,9 +66,13 @@
         <button id="btn-install" type="button" class="link-btn install-link" hidden>Установить на устройство</button>
       </div>
 
-      <div class="view-mode-switch" role="group" aria-label="Режим интерфейса">
-        <button id="btn-view-desktop" type="button" class="view-mode-btn" data-view-mode="desktop">ПК</button>
-        <button id="btn-view-mobile" type="button" class="view-mode-btn" data-view-mode="mobile">Телефон</button>
+      <div class="view-mode-switch" role="group" aria-label="Оформление игры">
+        <button id="btn-view-pages" type="button" class="view-mode-btn" data-layout-mode="pages">Страницы</button>
+        <button id="btn-view-desk" type="button" class="view-mode-btn" data-layout-mode="desk">Стол с книгой</button>
+        <button id="btn-view-book" type="button" class="view-mode-btn" data-layout-mode="book">Книга</button>
+      </div>
+      <div class="title-picker-row">
+        <button id="btn-open-picker" type="button" class="link-btn title-picker-link">Сравнить оформления с превью</button>
       </div>
     </div>
 
@@ -98,8 +102,14 @@
           <button id="btn-lumina" type="button" class="icon-btn" hidden aria-label="Включить Люмину" title="Люмина — искать скрытые знаки [L]">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
           </button>
+          <button id="btn-hint" type="button" class="icon-btn" aria-label="Подсказка по сцене" title="Подсказка [H]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.7 2.4c-.7.4-1.2 1-1.2 1.9"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+          </button>
           <button id="btn-mute" type="button" class="icon-btn" aria-label="Выключить звук" aria-pressed="true" title="Звук [S]">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          </button>
+          <button id="btn-settings" type="button" class="icon-btn" aria-label="Оформление и настройки" title="Оформление и настройки">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           </button>
           <button id="btn-menu" type="button" class="icon-btn" aria-label="Главный экран" title="На главный экран">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
@@ -124,7 +134,13 @@
       <div id="duel-stage" class="duel-stage" hidden></div>
     </section>
 
-    <!-- RIGHT: NARRATIVE & DECISIONS -->
+    <!-- CENTRAL 3D BOOK SPINE (visible only in "book" layout) -->
+    <div id="book-spine" class="book-spine" aria-hidden="true">
+      <div class="spine-crease"></div>
+      <div class="spine-ribbon"></div>
+    </div>
+
+    <!-- RIGHT (or LEFT when mirrored): NARRATIVE & DECISIONS -->
     <main class="story-pane" aria-label="Повествование и выборы">
       <div class="story-header">
         <div id="story-header-left" class="story-header-left"><strong>Путник</strong> · Комната</div>
@@ -147,13 +163,119 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
           <span class="dock-label">Карта</span>
         </button>
+        <button id="dock-journal" type="button" class="dock-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          <span class="dock-label">Журнал</span>
+        </button>
         <button id="dock-hero" type="button" class="dock-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
           <span class="dock-label">Характер</span>
         </button>
       </nav>
     </main>
+
+    <!-- RESEARCHER'S DESK PERIMETER WIDGETS (visible only in "desk" layout) -->
+    <aside id="desk-widgets" class="desk-widgets" aria-label="Предметы стола исследователя">
+      <button type="button" id="desk-map-card" class="desk-map-card" aria-label="Открыть карту усадьбы">
+        <img src="./%D0%98%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F/map_eidemor.jpg" alt="Карта Эйдемора" />
+        <span class="desk-map-label">Карта</span>
+      </button>
+
+      <button type="button" id="desk-note-card" class="desk-note-card" aria-label="Открыть доску улик и заметки">
+        <span class="desk-wax-seal" aria-hidden="true"></span>
+        <span id="desk-note-title" class="desk-note-title">Заметка исследователя</span>
+        <span id="desk-note-body" class="desk-note-body">Осматривайте сцену, чтобы записывать наблюдения.</span>
+        <span id="desk-note-count" class="desk-note-count">Улики: 0</span>
+      </button>
+
+      <button type="button" id="desk-traits-card" class="desk-traits-card" aria-label="Открыть характеристики и отношения">
+        <span class="desk-card-heading">Характеристики</span>
+        <div id="desk-traits-list" class="desk-traits-list"></div>
+      </button>
+
+      <div class="desk-items-tray">
+        <button type="button" id="desk-bag-open" class="desk-tray-head" aria-label="Открыть сумку">Предметы</button>
+        <div id="desk-items-list" class="desk-items-list"></div>
+      </div>
+
+      <div class="desk-tokens-tray">
+        <span class="desk-tray-head">Осмотр сцены</span>
+        <div id="desk-tokens-list" class="desk-tokens-list"></div>
+      </div>
+    </aside>
   </div>
+
+  <!-- NON-BLOCKING MANUAL ORIENTATION HINT -->
+  <div id="orientation-banner" class="orientation-banner" hidden role="status" aria-live="polite">
+    <span id="orientation-banner-text">Поверните устройство для лучшего вида выбранного оформления.</span>
+    <button type="button" id="orientation-banner-close" class="orientation-dismiss" aria-label="Скрыть подсказку">Понятно</button>
+  </div>
+
+  <!-- FIRST-LAUNCH LAYOUT PICKER OVERLAY -->
+  <section id="layout-picker" class="layout-picker" hidden role="dialog" aria-modal="true" aria-labelledby="picker-heading">
+    <div class="picker-backdrop" aria-hidden="true"></div>
+    <div class="picker-sheet">
+      <div class="picker-head">
+        <div class="picker-eyebrow">Оформление истории</div>
+        <h2 id="picker-heading" class="picker-heading">Как вы хотите открыть историю?</h2>
+        <p class="picker-sub">Все три оформления используют одну и ту же игру, прогресс и сохранения. Поменять вариант можно в любой момент в настройках.</p>
+      </div>
+
+      <div class="picker-grid" role="radiogroup" aria-label="Выбор оформления">
+        <button type="button" class="picker-card" data-pick-mode="pages" role="radio" aria-checked="false">
+          <div class="picker-preview is-pages" aria-hidden="true">
+            <span class="pv-sheet-top"></span>
+            <span class="pv-sheet-bot">
+              <i></i><i></i><i class="is-btn"></i>
+            </span>
+          </div>
+          <div class="picker-card-copy">
+            <span class="picker-card-title">Страницы</span>
+            <span class="picker-card-orient">Вертикальное оформление</span>
+            <span class="picker-card-desc">Состаренные книжные листы друг под другом для чтения на вертикальном экране.</span>
+          </div>
+        </button>
+
+        <button type="button" class="picker-card" data-pick-mode="desk" role="radio" aria-checked="false">
+          <div class="picker-preview is-desk" aria-hidden="true">
+            <span class="pv-desk-map"></span>
+            <span class="pv-desk-note"></span>
+            <span class="pv-desk-book"><b></b><em></em></span>
+            <span class="pv-desk-items"></span>
+            <span class="pv-desk-tokens"></span>
+          </div>
+          <div class="picker-card-copy">
+            <span class="picker-card-title">Стол с книгой</span>
+            <span class="picker-card-orient">Горизонтальное оформление</span>
+            <span class="picker-card-desc">Стол исследователя: дерево, карта, заметка, характеристики, предметы и жетоны осмотра.</span>
+          </div>
+        </button>
+
+        <button type="button" class="picker-card" data-pick-mode="book" role="radio" aria-checked="false">
+          <div class="picker-preview is-book" aria-hidden="true">
+            <span class="pv-book-page is-left"><i></i><i></i><i class="is-btn"></i></span>
+            <span class="pv-book-spine"></span>
+            <span class="pv-book-page is-right"><span class="pv-book-art"></span></span>
+          </div>
+          <div class="picker-card-copy">
+            <span class="picker-card-title">Книга</span>
+            <span class="picker-card-orient">Горизонтальное оформление</span>
+            <span class="picker-card-desc">Раскрытый разворот с объёмным корешком: текст на одной странице, живая сцена на другой.</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="picker-foot">
+        <label class="mirror-toggle" for="picker-mirror-check">
+          <input id="picker-mirror-check" type="checkbox" />
+          <span>Отзеркаливание страниц (для «Книги»: текст справа, сцена слева)</span>
+        </label>
+        <div class="picker-actions">
+          <button type="button" id="picker-confirm" class="btn-primary picker-confirm-btn">Продолжить</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- MODAL DRAWER -->
   <div id="modal-backdrop" class="modal-backdrop" hidden>
