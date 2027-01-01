@@ -498,8 +498,25 @@ export const ENDING_STAGE_IMAGES = {
   v4t: { file: 'av_grp.jpeg', caption: 'Маленький союзник спас день' },
 };
 
+// Shared layer configuration for Professor Vale behind the lectern (reused verbatim by class0 and lesson).
+const VALE_CLASS_LAYER = {
+  id: 'vale_class0',
+  bgFile: 'classroom_clean_retouched.jpg',
+  sprite: 'char_vale.png',
+  aspect: '347 / 764',
+  animation: 'vale',
+  hideShadow: true,
+  xPct: 35.79,
+  bottomPct: 39.45,
+  heightPct: 28.0,
+  anchorXPct: 50.14,
+  clipPath: 'inset(0 0 51.1% 0)',
+  originY: 48.9,
+  filter: 'contrast(0.8) brightness(0.69) saturate(0.46) sepia(0.2)',
+};
+
 // Layered animated characters rendered inside .stage-layer strictly over clean empty backgrounds.
-// Marek Kol in the duel hall (r4 player training and boss duels stay empty) + Professor Vale in class0 only.
+// Marek Kol in the duel hall (r4 player training and boss duels stay empty) + Professor Vale in class0 and lesson only.
 export const SCENE_CHARACTERS = {
   r3: {
     id: 'marek_r3',
@@ -570,19 +587,6 @@ export const SCENE_CHARACTERS = {
     shadowWidthPct: 66,
     wandTip: { xPct: 6.49, yPct: 12.27 },
   },
-  class0: {
-    id: 'vale_class0',
-    bgFile: 'classroom_clean_retouched.jpg',
-    sprite: 'char_vale.png',
-    aspect: '347 / 764',
-    animation: 'vale',
-    hideShadow: true,
-    xPct: 35.79,
-    bottomPct: 39.45,
-    heightPct: 28.0,
-    anchorXPct: 50.14,
-    clipPath: 'inset(0 0 51.1% 0)',
-    originY: 48.9,
-    filter: 'contrast(0.8) brightness(0.69) saturate(0.46) sepia(0.2)',
-  },
+  class0: VALE_CLASS_LAYER,
+  lesson: VALE_CLASS_LAYER,
 };

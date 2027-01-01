@@ -1660,6 +1660,13 @@ function showScene(id, isRestore = false) {
   choicesArea.innerHTML = '';
   currentChoices = [];
 
+  if (id === 'lesson') {
+    const stage = S.ux?.lesson_stage;
+    renderLessonContent(scene, { scrollToBottom: stage === 'eye' || stage === 'done' });
+    saveState(S);
+    return;
+  }
+
   if (scene.e) {
     if (scene.e === 1) S.path = id;
     const endLabels = ['', 'Конец первой главы', 'Конец третьей главы', '', 'Конец четвёртой главы', '', 'Финал истории'];
@@ -1757,7 +1764,172 @@ function isChoiceVisible(req) {
   return !!(S.inv && S.inv[req]);
 }
 
+const LESSON_VALE_LINES = {
+  intro: 'Профессор Вейл: — Не пытайтесь заставить предмет стать другим. Сначала поймите, чем он является сейчас.',
+  eye: 'Профессор Вейл: — Спичка с ушком? Хм. Не совсем то, что требовалось… но, признаюсь, весьма изобретательно.',
+  success: 'Профессор Вейл: — Вот теперь лучше. Видите? Иногда разница между ошибкой и открытием заключается всего в одном движении.',
+};
+
+function renderLessonContent(scene, { scrollToBottom = false } = {}) {
+  S.ux = S.ux || {};
+  if (!S.ux.lesson_stage) {
+    S.ux.lesson_vale_intro_seen = 1;
+  }
+  const stage = S.ux.lesson_stage || 'intro';
+
+  storyScroll.innerHTML = '';
+  choicesArea.innerHTML = '';
+  currentChoices = [];
+
+  const blocks = [
+    'На трансфигурации профессор Вейл, сухая, как старый пергамент, велит превратить спичку в иголку.',
+    LESSON_VALE_LINES.intro,
+  ];
+
+  if (stage === 'eye' || stage === 'done') {
+    blocks.push(
+      'У вас выходит спичка с ушком: смешно, но шить ею нечем.',
+      'Тео уже справился и самодовольно поглядывает на вас.',
+      LESSON_VALE_LINES.eye
+    );
+  }
+
+  renderStoryBlocks(blocks, storyScroll);
+
+  if (stage === 'intro') {
+    addPrimaryChoice('Попробовать превратить спичку в иголку', () => {
+      audio.playTick();
+      if (!S.ux.lesson_vale_eye_seen) {
+        S.ux.lesson_vale_eye_seen = 1;
+      }
+      S.ux.lesson_stage = 'eye';
+      delete S.ux.lesson_retry_note;
+      saveState(S);
+      renderLessonContent(scene, { scrollToBottom: true });
+    });
+    if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+    return;
+  }
+
+  if (stage === 'done') {
+    if (S.ux.lesson_done_text) {
+      const note = document.createElement('div');
+      note.className = 'outcome-note is-ok';
+      note.innerHTML =
+        (S.ux.lesson_done_dice ? `<span class="outcome-dice">${esc(S.ux.lesson_done_dice)}</span>` : '') +
+        story.fx(S.ux.lesson_done_text);
+      storyScroll.appendChild(note);
+    }
+    renderStoryBlocks([LESSON_VALE_LINES.success], storyScroll);
+    addPrimaryChoice('Перейти к следующему заданию', () => {
+      audio.playTick();
+      S.r = '';
+      S._lastDiceInfo = '';
+      S._lastRollTier = '';
+      showScene('lesson2');
+    });
+    if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+    return;
+  }
+
+  if (S.ux.lesson_retry_note) {
+    const note = document.createElement('div');
+    note.className = 'outcome-note is-fail';
+    note.innerHTML =
+      (S.ux.lesson_retry_dice ? `<span class="outcome-dice">${esc(S.ux.lesson_retry_dice)}</span>` : '') +
+      esc(S.ux.lesson_retry_note);
+    storyScroll.appendChild(note);
+  }
+
+  const rawChoices = typeof scene.c === 'function' ? scene.c() : scene.c;
+  let visibleIndex = 0;
+  rawChoices.forEach((c) => {
+    if (c[5] && !isChoiceVisible(c[5])) return;
+    visibleIndex++;
+    const label = story.fx(c[0]);
+    const checkCfg = findSkillCheck(label);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-btn';
+
+    let metaHtml = '';
+    if (checkCfg) {
+      const { bonus } = getSkillBonus(checkCfg);
+      const odds = computeSkillOdds(checkCfg.dc, bonus);
+      metaHtml = `<span class="choice-meta">${story.N[checkCfg.stat]} · ${odds}%</span>`;
+    } else if (c[5]) {
+      metaHtml = `<span class="choice-meta is-item">Предмет / союз</span>`;
+    } else if (c[2]) {
+      metaHtml = `<span class="choice-meta">+ ${story.N[c[2]]}</span>`;
+    }
+
+    btn.innerHTML = `
+      <span class="choice-left">
+        <span class="choice-key">${visibleIndex}</span>
+        <span class="choice-text">${esc(label)}</span>
+      </span>
+      ${metaHtml}
+    `;
+
+    const action = () => chooseOption(c, checkCfg);
+    btn.onclick = action;
+    choicesArea.appendChild(btn);
+    currentChoices.push(action);
+  });
+
+  if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+}
+
 function applyChoiceAndAdvance(c, rollResult = null) {
+  // Handle transfiguration lesson reactions strictly in-scene without leaking into lesson2
+  if (S.cur === 'lesson' && S.ux?.lesson_stage === 'eye') {
+    if (rollResult && !rollResult.success) {
+      S.ux.lesson_retry_dice = `Проверка ${story.N[rollResult.stat]}: [${rollResult.d1} + ${rollResult.d2}]${rollResult.bonus ? ` + ${rollResult.bonus}` : ''} = ${rollResult.total} против ${rollResult.dc}`;
+      S.ux.lesson_retry_note = 'Спичка всё ещё упрямится — попробуйте ещё раз или выберите другой способ.';
+      saveState(S);
+      renderLessonContent(story.G.lesson, { scrollToBottom: true });
+      return;
+    }
+
+    const isProperNeedleSuccess =
+      (c[2] === 'wit' && (!rollResult || rollResult.success)) ||
+      c[2] === 'kind';
+
+    if (isProperNeedleSuccess && !S.ux.lesson_vale_ok_seen) {
+      const b0 = [S.mira | 0, S.teo | 0, S.trust | 0, S.love | 0];
+      if (c[2]) {
+        const gain = rollResult?.critical ? 2 : 1;
+        S[c[2]] = (S[c[2]] || 0) + gain;
+        S.last = c[2];
+        if (c[4]) S.mm.push([c[2], c[4]]);
+      }
+      if (c[3]) {
+        S[c[3]] = 1;
+      }
+      let msg = c[4] || '';
+      if (rollResult?.critical) {
+        msg = `Блестящий успех! ${msg}`;
+      }
+      if (c[6]) c[6]();
+      const dd = story.bd(b0);
+      if (dd) msg = (msg ? msg + '<br>' : '') + `<b>${dd}</b>`;
+
+      S.ux.lesson_stage = 'done';
+      S.ux.lesson_vale_ok_seen = 1;
+      S.ux.lesson_done_text = msg;
+      S.ux.lesson_done_dice = rollResult
+        ? `Проверка ${story.N[rollResult.stat]}: [${rollResult.d1} + ${rollResult.d2}]${rollResult.bonus ? ` + ${rollResult.bonus}` : ''} = ${rollResult.total} против ${rollResult.dc}`
+        : '';
+      delete S.ux.lesson_retry_note;
+      delete S.ux.lesson_retry_dice;
+      saveState(S);
+      updateDock();
+      updateHeader();
+      renderLessonContent(story.G.lesson, { scrollToBottom: true });
+      return;
+    }
+  }
+
   const b0 = [S.mira | 0, S.teo | 0, S.trust | 0, S.love | 0];
   if (c[2]) {
     const gain = rollResult?.critical ? 2 : 1;
