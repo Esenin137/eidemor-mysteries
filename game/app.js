@@ -683,27 +683,41 @@ function buildStageCharacterLayer(cfg, charSrc) {
   anchor.style.height = `${cfg.heightPct}%`;
   anchor.style.aspectRatio = cfg.aspect;
   anchor.style.transform = `translateX(-${cfg.anchorXPct}%)`;
+  if (cfg.clipPath) {
+    anchor.style.clipPath = cfg.clipPath;
+  }
 
-  const bounce = document.createElement('span');
-  bounce.className = 'stage-char-bounce';
-  bounce.style.left = `${cfg.anchorXPct}%`;
-  bounce.style.bottom = `${Math.max(0, cfg.shadowBottomPct - 0.8)}%`;
-  bounce.style.width = `${cfg.shadowWidthPct + 26}%`;
+  if (!cfg.hideShadow) {
+    const bounce = document.createElement('span');
+    bounce.className = 'stage-char-bounce';
+    bounce.style.left = `${cfg.anchorXPct}%`;
+    bounce.style.bottom = `${Math.max(0, cfg.shadowBottomPct - 0.8)}%`;
+    bounce.style.width = `${cfg.shadowWidthPct + 26}%`;
 
-  const shadow = document.createElement('span');
-  shadow.className = 'stage-char-shadow';
-  shadow.style.left = `${cfg.anchorXPct}%`;
-  shadow.style.bottom = `${cfg.shadowBottomPct}%`;
-  shadow.style.width = `${cfg.shadowWidthPct}%`;
+    const shadow = document.createElement('span');
+    shadow.className = 'stage-char-shadow';
+    shadow.style.left = `${cfg.anchorXPct}%`;
+    shadow.style.bottom = `${cfg.shadowBottomPct}%`;
+    shadow.style.width = `${cfg.shadowWidthPct}%`;
+
+    anchor.appendChild(bounce);
+    anchor.appendChild(shadow);
+  }
 
   const actor = document.createElement('div');
   actor.className = `stage-char-actor is-${cfg.animation || 'calm'}`;
+  if (cfg.originY !== undefined) {
+    actor.style.transformOrigin = `50% ${cfg.originY}%`;
+  }
 
   const img = document.createElement('img');
   img.className = 'stage-char-img';
   img.src = charSrc;
   img.alt = '';
   img.draggable = false;
+  if (cfg.filter) {
+    img.style.filter = cfg.filter;
+  }
   actor.appendChild(img);
 
   if (cfg.wandTip) {
@@ -714,8 +728,6 @@ function buildStageCharacterLayer(cfg, charSrc) {
     actor.appendChild(glow);
   }
 
-  anchor.appendChild(bounce);
-  anchor.appendChild(shadow);
   anchor.appendChild(actor);
   layer.appendChild(anchor);
   return layer;
@@ -1018,7 +1030,8 @@ function renderHotspots(sceneId, sceneObj) {
     btn.onclick = () => handleHotspotClick(sceneId, sceneObj, pin, idx, btn);
     hotspotLayer.appendChild(btn);
   });
-  const expectedFile = resolveStageFile(sceneObj?.i ? (story.PH[sceneObj.i] || '') : '');
+  const expectedMedia = resolveSceneStageMedia(sceneId, sceneObj?.i);
+  const expectedFile = resolveStageFile(expectedMedia.file || '');
   if (expectedFile && activeStageFile !== expectedFile && !isCloseupActive) {
     hotspotLayer.classList.add('is-awaiting-image');
   } else {

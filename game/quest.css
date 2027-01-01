@@ -474,6 +474,10 @@ button:focus-visible, input:focus-visible {
   animation: charBreathDuel 3.7s ease-in-out infinite;
 }
 
+.stage-char-actor.is-vale {
+  animation: charBreathVale 5.4s ease-in-out infinite;
+}
+
 .stage-char-layer .stage-char-img {
   position: relative;
   z-index: 1;
@@ -527,6 +531,11 @@ body:not([data-state="playing"]) .stage-char-wand-glow {
 @keyframes charBreathDuel {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
   50% { transform: translate3d(0, -0.45%, 0) scale(1.005, 1.013); }
+}
+
+@keyframes charBreathVale {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  50% { transform: translate3d(0, 0, 0) scale(1.006, 1.018); }
 }
 
 @keyframes charWandGlow {
