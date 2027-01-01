@@ -941,7 +941,7 @@ body.ice-mode .stage-layer.is-contain-wide .stage-ambient-bg {
   border: 1px solid rgba(212, 162, 83, 0.48);
   border-radius: 8px;
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
-  color: var(--ink);
+  color: #f4e8d2;
   text-align: left;
   cursor: pointer;
   animation: introEnter 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -973,7 +973,7 @@ body.ice-mode .stage-layer.is-contain-wide .stage-ambient-bg {
 .char-intro-kicker {
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--accent);
+  color: #e4b86b;
   letter-spacing: 0.02em;
 }
 
@@ -982,12 +982,12 @@ body.ice-mode .stage-layer.is-contain-wide .stage-ambient-bg {
   font-size: 1.28rem;
   font-weight: 700;
   line-height: 1.1;
-  color: var(--ink);
+  color: #f4e8d2;
 }
 
 .char-intro-role {
   font-size: 0.85rem;
-  color: var(--ink-dim);
+  color: #cbbba0;
   line-height: 1.3;
 }
 

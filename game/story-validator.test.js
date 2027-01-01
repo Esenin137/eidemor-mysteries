@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createStoryContext } from './story-data.js';
+import { CHARACTER_INTROS } from './quest-meta.js';
 import {
   DEFAULT_REQUIRED_ENDINGS,
   formatReportRu,
@@ -243,8 +247,8 @@ test('валидация реального сюжета не имеет стр�
   try {
     const result = validateCurrentStory();
     assert.equal(result.ok, true);
-    assert.equal(result.stats.sceneCount, 76);
-    assert.equal(result.stats.trCount, 30);
+    assert.equal(result.stats.sceneCount, 77);
+    assert.equal(result.stats.trCount, 31);
     assert.equal(result.stats.endingCount, 6);
     assert.equal(result.stats.errorCount, 0);
     assert.equal(result.stats.unreachableCount, 0);
@@ -272,6 +276,52 @@ test('CLI поддерживает --json и завершается с кодо�
   });
   const parsed = JSON.parse(stdout);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.stats.sceneCount, 76);
+  assert.equal(parsed.stats.sceneCount, 77);
   assert.equal(parsed.stats.errorCount, 0);
+});
+
+test('сцена первой встречи с профессором Вейл (vale_meet) встроена корректно', () => {
+  const story = createStoryContext();
+  const { G, TR, PH } = story;
+
+  assert.ok(G.vale_meet, 'Узел G.vale_meet должен существовать');
+  assert.equal(G.vale_meet.i, 'classroom_vale_door');
+  assert.equal(PH.classroom_vale_door, 'classroom_vale_door.jpg');
+  assert.equal(PH.classroom_clean, 'classroom_clean_retouched.jpg');
+
+  const imgDir = path.resolve('Изображения');
+  assert.ok(fs.existsSync(path.join(imgDir, 'classroom_vale_door.jpg')), 'classroom_vale_door.jpg должен существовать в Изображения/');
+  assert.ok(fs.existsSync(path.join(imgDir, 'classroom_clean_retouched.jpg')), 'classroom_clean_retouched.jpg должен существовать в Изображения/');
+
+  // Маршрут corridor -> vale_meet -> class0
+  assert.deepEqual(G.corridor.c, [['Идти на первый урок', 'vale_meet']]);
+  assert.deepEqual(G.vale_meet.c, [['Войти в класс', 'class0']]);
+  assert.ok(TR['corridor>vale_meet'], 'TR["corridor>vale_meet"] должен существовать');
+  assert.equal(TR['corridor>class0'], undefined, 'Старый TR["corridor>class0"] должен быть перенесён, а не продублирован');
+  assert.ok(TR['vale_meet>class0'], 'TR["vale_meet>class0"] должен существовать');
+  assert.equal(TR['vale_meet>class0'][0], 'classroom_clean');
+
+  // Обе обязательные реплики Вейл присутствуют
+  assert.ok(G.vale_meet.t.some((line) => line.includes('магия не любит спешки. Особенно когда спешит тот, кто ещё не понял, что делает')));
+  assert.ok(G.vale_meet.t.some((line) => line.includes('любопытство я приветствую. Именно оно иногда приводит к открытиям. А иногда — к необходимости объясняться с директором')));
+
+  // Карточка знакомства перенесена на vale_meet и не дублируется в class0
+  const valeIntros = CHARACTER_INTROS.filter((ch) => ch.id === 'vale');
+  assert.equal(valeIntros.length, 1);
+  assert.deepEqual(valeIntros[0].scenes, ['vale_meet']);
+  assert.ok(!valeIntros[0].scenes.includes('class0'));
+
+  // Существующие уроки, выходы и сцена с соперником сохранены
+  assert.equal(G.class0.i, 'classroom_vale');
+  assert.deepEqual(G.class0.c, [['Занять место за партой', 'lesson']]);
+  assert.equal(G.lesson.i, 'classroom_vale');
+  assert.equal(G.lesson.c.length, 4);
+  assert.equal(G.lesson2.i, 'classroom_vale');
+  assert.equal(G.lesson2.c.length, 4);
+  assert.ok(G.lesson.c.every((choice) => choice[1] === 'lesson2'));
+  assert.ok(G.lesson2.c.every((choice) => choice[1] === 'lib0'));
+  assert.ok(TR['lesson>lib0']);
+  assert.equal(TR['lesson2>lib0'], TR['lesson>lib0']);
+  assert.ok(TR['r4>dlg3']);
+  assert.equal(TR['r4>dlg3'][0], 'lesson');
 });

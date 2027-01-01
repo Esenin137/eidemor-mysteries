@@ -442,7 +442,7 @@ export const CHARACTER_INTROS = [
     name: 'Профессор Вейл',
     role: 'Наставница трансфигурации',
     avatar: 'av_vale.jpg',
-    scenes: ['class0'],
+    scenes: ['vale_meet'],
   },
   {
     id: 'librarian',
