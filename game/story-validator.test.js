@@ -297,6 +297,7 @@ test('сцена первой встречи с профессором Вейл 
   assert.deepEqual(G.corridor.c, [['Идти на первый урок', 'vale_meet']]);
   assert.deepEqual(G.vale_meet.c, [['Войти в класс', 'class0']]);
   assert.ok(TR['corridor>vale_meet'], 'TR["corridor>vale_meet"] должен существовать');
+  assert.equal(TR['corridor>vale_meet'][0], 'classroom_vale_door');
   assert.equal(TR['corridor>class0'], undefined, 'Старый TR["corridor>class0"] должен быть перенесён, а не продублирован');
   assert.ok(TR['vale_meet>class0'], 'TR["vale_meet>class0"] должен существовать');
   assert.equal(TR['vale_meet>class0'][0], 'classroom_clean');
