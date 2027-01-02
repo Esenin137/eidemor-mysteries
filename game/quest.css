@@ -349,7 +349,21 @@ button:focus-visible, input:focus-visible {
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.35s ease, filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage-pane.is-lesson2-dim .stage-media {
+  filter: brightness(0.46) contrast(1.06) saturate(0.8);
+}
+
+.stage-pane.is-lesson2-lit .stage-media {
+  filter: brightness(0.78) contrast(1.02) saturate(0.95);
+}
+
+.stage-pane.is-lesson2-lit .stage-scrim {
+  background:
+    radial-gradient(circle 42% at 52% 58%, rgba(255, 224, 150, 0.16) 0%, rgba(255, 206, 118, 0.05) 48%, transparent 76%),
+    linear-gradient(180deg, rgba(12, 9, 7, 0.42) 0%, transparent 18%, transparent 84%, rgba(12, 9, 7, 0.44) 100%);
 }
 
 .stage-layer {
@@ -795,6 +809,19 @@ body.ice-mode .stage-layer.is-contain-wide .stage-ambient-bg {
 .hotspot-pin:hover .hotspot-label,
 .hotspot-pin:focus-visible .hotspot-label,
 .hotspot-pin.reveal-label .hotspot-label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.hotspot-pin.is-label-left .hotspot-label {
+  left: auto;
+  right: calc(100% + 4px);
+  transform: translate(4px, -50%);
+}
+
+.hotspot-pin.is-label-left:hover .hotspot-label,
+.hotspot-pin.is-label-left:focus-visible .hotspot-label,
+.hotspot-pin.is-label-left.reveal-label .hotspot-label {
   opacity: 1;
   transform: translate(0, -50%);
 }

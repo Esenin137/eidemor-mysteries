@@ -30,6 +30,9 @@ import {
   resolveHotspotMedia,
   resolveChoiceStageCue,
   advanceIntroQueue,
+  resolveLessonClosingLine,
+  shouldShowLesson2ObservationPraise,
+  isLuminaUnlocked,
 } from './engine.js';
 import { audio } from './audio.js';
 import {
@@ -766,6 +769,15 @@ function renderStageFile(file, { fallbackKey = null, closeup = false, caption = 
 
   // Guard strictly against ever layering a transparent character over a baked-in portrait or closeup
   const effectiveChar = (!closeup && character && character.bgFile === resolvedFile) ? character : null;
+  if (!closeup && effectiveChar && !isCloseupActive && activeStageFile === resolvedFile) {
+    const activeLayer = getActiveStageLayer();
+    const existingChar = activeLayer?.querySelector(`.stage-char-layer[data-char-id="${effectiveChar.id}"]`);
+    if (existingChar) {
+      // Reuse active layer directly so idle breathing does not restart across class0 -> lesson -> lesson2
+      positionHotspots(activeLayer);
+      return;
+    }
+  }
   const charSrcPromise = effectiveChar ? loadSpriteImage(effectiveChar.sprite) : Promise.resolve(null);
 
   const probe = new Image();
@@ -928,10 +940,21 @@ function updateMuteIcon() {
 }
 
 function updateLuminaButton() {
-  const unlocked = !!(S && (S.sp || S.cur === 'library' || S.cur === 'fl7' || S.cur === 'portrait' || S.cur?.startsWith('c2') || S.cur === 'sr0'));
+  const unlocked = isLuminaUnlocked(S);
   btnLumina.hidden = !unlocked;
   btnLumina.classList.toggle('active', luminaOn);
   stagePane.classList.toggle('lumina-active', luminaOn);
+}
+
+function updateLesson2Lighting() {
+  if (!stagePane) return;
+  if (!S || S.cur !== 'lesson2') {
+    stagePane.classList.remove('is-lesson2-dim', 'is-lesson2-lit');
+    return;
+  }
+  const lit = !!(S.ux?.lesson2_wand_lit || S.ux?.lesson2_stage === 'lit' || S.ux?.lesson2_stage === 'done');
+  stagePane.classList.toggle('is-lesson2-dim', !lit);
+  stagePane.classList.toggle('is-lesson2-lit', lit);
 }
 
 function updateDock() {
@@ -1020,7 +1043,7 @@ function renderHotspots(sceneId, sceneObj) {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'hotspot-pin' + (visited ? ' visited' : '') + (pin.lumina ? ' is-lumina' : '');
+    btn.className = 'hotspot-pin' + (visited ? ' visited' : '') + (pin.lumina ? ' is-lumina' : '') + (pin.labelSide === 'left' ? ' is-label-left' : '');
     btn.dataset.x = String(pin.x);
     btn.dataset.y = String(pin.y);
     btn.style.left = `${pin.x}%`;
@@ -1500,6 +1523,7 @@ function showScene(id, isRestore = false) {
     clearStageMontage();
     stagePane.classList.remove('is-inspecting');
     stagePane.classList.remove('has-intro');
+    stagePane.classList.remove('is-lesson2-dim', 'is-lesson2-lit');
     audio.playPage();
     // Separate railway station arrival (pr2>p0) from the magical platform (p1),
     // and stage p0>p1 as a 4-beat cinematic passage through the brick pillar.
@@ -1613,6 +1637,7 @@ function showScene(id, isRestore = false) {
   }
   updateHeader();
   updateLuminaButton();
+  updateLesson2Lighting();
   updateDock();
   storyScroll.innerHTML = '';
 
@@ -1663,6 +1688,13 @@ function showScene(id, isRestore = false) {
   if (id === 'lesson') {
     const stage = S.ux?.lesson_stage;
     renderLessonContent(scene, { scrollToBottom: stage === 'eye' || stage === 'done' });
+    saveState(S);
+    return;
+  }
+
+  if (id === 'lesson2') {
+    const stage = S.ux?.lesson2_stage;
+    renderLesson2Content(scene, { scrollToBottom: stage === 'practice' || stage === 'lit' || stage === 'done' });
     saveState(S);
     return;
   }
@@ -1764,13 +1796,8 @@ function isChoiceVisible(req) {
   return !!(S.inv && S.inv[req]);
 }
 
-const LESSON_VALE_LINES = {
-  intro: 'Профессор Вейл: — Не пытайтесь заставить предмет стать другим. Сначала поймите, чем он является сейчас.',
-  eye: 'Профессор Вейл: — Спичка с ушком? Хм. Не совсем то, что требовалось… но, признаюсь, весьма изобретательно.',
-  success: 'Профессор Вейл: — Вот теперь лучше. Видите? Иногда разница между ошибкой и открытием заключается всего в одном движении.',
-};
-
 function renderLessonContent(scene, { scrollToBottom = false } = {}) {
+  const lines = story.LESSON_SCRIPT.lesson;
   S.ux = S.ux || {};
   if (!S.ux.lesson_stage) {
     S.ux.lesson_vale_intro_seen = 1;
@@ -1782,15 +1809,14 @@ function renderLessonContent(scene, { scrollToBottom = false } = {}) {
   currentChoices = [];
 
   const blocks = [
-    'На трансфигурации профессор Вейл, сухая, как старый пергамент, велит превратить спичку в иголку.',
-    LESSON_VALE_LINES.intro,
+    lines.setup,
+    lines.intro,
   ];
 
   if (stage === 'eye' || stage === 'done') {
     blocks.push(
-      'У вас выходит спичка с ушком: смешно, но шить ею нечем.',
-      'Тео уже справился и самодовольно поглядывает на вас.',
-      LESSON_VALE_LINES.eye
+      ...lines.attemptLines,
+      lines.eye
     );
   }
 
@@ -1804,6 +1830,7 @@ function renderLessonContent(scene, { scrollToBottom = false } = {}) {
       }
       S.ux.lesson_stage = 'eye';
       delete S.ux.lesson_retry_note;
+      delete S.ux.lesson_retry_dice;
       saveState(S);
       renderLessonContent(scene, { scrollToBottom: true });
     });
@@ -1820,7 +1847,10 @@ function renderLessonContent(scene, { scrollToBottom = false } = {}) {
         story.fx(S.ux.lesson_done_text);
       storyScroll.appendChild(note);
     }
-    renderStoryBlocks([LESSON_VALE_LINES.success], storyScroll);
+    const closingLine = resolveLessonClosingLine(S.ux.lesson_outcome || (S.cheat ? 'cunning' : 'wit'), lines);
+    if (closingLine) {
+      renderStoryBlocks([closingLine], storyScroll);
+    }
     addPrimaryChoice('Перейти к следующему заданию', () => {
       audio.playTick();
       S.r = '';
@@ -1880,22 +1910,132 @@ function renderLessonContent(scene, { scrollToBottom = false } = {}) {
   if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
 }
 
+function renderLesson2Content(scene, { scrollToBottom = false } = {}) {
+  const lines = story.LESSON_SCRIPT.lesson2;
+  S.ux = S.ux || {};
+  if (!S.ux.lesson2_stage) {
+    S.ux.lesson2_stage = 'intro';
+  }
+  const stage = S.ux.lesson2_stage;
+  updateLesson2Lighting();
+  updateLuminaButton();
+
+  storyScroll.innerHTML = '';
+  choicesArea.innerHTML = '';
+  currentChoices = [];
+
+  const introAction = S.cheat ? lines.introActionCheat : lines.introActionNeedle;
+  const blocks = [
+    introAction,
+    lines.darknessLine,
+    lines.ancientLine,
+  ];
+
+  if (stage === 'practice' || stage === 'lit' || stage === 'done') {
+    blocks.push(lines.howToLine);
+  }
+
+  if (stage === 'lit' || stage === 'done') {
+    const wandPractice = scene.x?.[0];
+    if (wandPractice?.[1]) {
+      blocks.push(wandPractice[1]);
+    }
+    blocks.push(lines.afterWandLine);
+  }
+
+  renderStoryBlocks(blocks, storyScroll);
+
+  if (stage === 'intro') {
+    addPrimaryChoice('Слушать объяснение заклинания', () => {
+      audio.playTick();
+      S.ux.lesson2_stage = 'practice';
+      saveState(S);
+      renderLesson2Content(scene, { scrollToBottom: true });
+    });
+    if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+    return;
+  }
+
+  if (stage === 'practice') {
+    const wandPractice = scene.x?.[0];
+    const practiceLabel = wandPractice?.[0] || '🪄 Попробовать с палочкой';
+    addPrimaryChoice(practiceLabel, () => {
+      audio.playLumina();
+      if (!S.ux.lesson2_wand_lit) {
+        S.ux.lesson2_wand_lit = 1;
+        S.sp = 1;
+        showToast('Люмина изучена — фонарь теперь доступен', 2800);
+      }
+      S.ux.lesson2_stage = 'lit';
+      saveState(S);
+      updateLuminaButton();
+      updateHeader();
+      updateLesson2Lighting();
+      renderLesson2Content(scene, { scrollToBottom: true });
+    });
+    if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+    return;
+  }
+
+  if (stage === 'done') {
+    if (S.ux.lesson2_done_text) {
+      const note = document.createElement('div');
+      note.className = 'outcome-note is-ok';
+      note.innerHTML = story.fx(S.ux.lesson2_done_text);
+      storyScroll.appendChild(note);
+    }
+    if (shouldShowLesson2ObservationPraise(S.ux.lesson2_outcome)) {
+      renderStoryBlocks([lines.observationLine], storyScroll);
+    }
+    addPrimaryChoice('Отправиться в библиотеку', () => {
+      audio.playTick();
+      S.r = '';
+      S._lastDiceInfo = '';
+      S._lastRollTier = '';
+      showScene('lib0');
+    });
+    if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+    return;
+  }
+
+  const rawChoices = typeof scene.c === 'function' ? scene.c() : scene.c;
+  let visibleIndex = 0;
+  rawChoices.forEach((c) => {
+    if (c[5] && !isChoiceVisible(c[5])) return;
+    visibleIndex++;
+    const label = story.fx(c[0]);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-btn';
+    const metaHtml = c[2] ? `<span class="choice-meta">+ ${story.N[c[2]]}</span>` : '';
+    btn.innerHTML = `
+      <span class="choice-left">
+        <span class="choice-key">${visibleIndex}</span>
+        <span class="choice-text">${esc(label)}</span>
+      </span>
+      ${metaHtml}
+    `;
+    const action = () => chooseOption(c, null);
+    btn.onclick = action;
+    choicesArea.appendChild(btn);
+    currentChoices.push(action);
+  });
+
+  if (scrollToBottom) storyScroll.scrollTop = storyScroll.scrollHeight;
+}
+
 function applyChoiceAndAdvance(c, rollResult = null) {
-  // Handle transfiguration lesson reactions strictly in-scene without leaking into lesson2
+  // Handle transfiguration lesson reactions strictly in-scene for ALL 4 choices without leaking into lesson2
   if (S.cur === 'lesson' && S.ux?.lesson_stage === 'eye') {
     if (rollResult && !rollResult.success) {
       S.ux.lesson_retry_dice = `Проверка ${story.N[rollResult.stat]}: [${rollResult.d1} + ${rollResult.d2}]${rollResult.bonus ? ` + ${rollResult.bonus}` : ''} = ${rollResult.total} против ${rollResult.dc}`;
-      S.ux.lesson_retry_note = 'Спичка всё ещё упрямится — попробуйте ещё раз или выберите другой способ.';
+      S.ux.lesson_retry_note = story.LESSON_SCRIPT.lesson.retryNote;
       saveState(S);
       renderLessonContent(story.G.lesson, { scrollToBottom: true });
       return;
     }
 
-    const isProperNeedleSuccess =
-      (c[2] === 'wit' && (!rollResult || rollResult.success)) ||
-      c[2] === 'kind';
-
-    if (isProperNeedleSuccess && !S.ux.lesson_vale_ok_seen) {
+    if (!S.ux.lesson_vale_ok_seen) {
       const b0 = [S.mira | 0, S.teo | 0, S.trust | 0, S.love | 0];
       if (c[2]) {
         const gain = rollResult?.critical ? 2 : 1;
@@ -1915,11 +2055,15 @@ function applyChoiceAndAdvance(c, rollResult = null) {
       if (dd) msg = (msg ? msg + '<br>' : '') + `<b>${dd}</b>`;
 
       S.ux.lesson_stage = 'done';
+      S.ux.lesson_outcome = c[2] || '';
       S.ux.lesson_vale_ok_seen = 1;
       S.ux.lesson_done_text = msg;
       S.ux.lesson_done_dice = rollResult
         ? `Проверка ${story.N[rollResult.stat]}: [${rollResult.d1} + ${rollResult.d2}]${rollResult.bonus ? ` + ${rollResult.bonus}` : ''} = ${rollResult.total} против ${rollResult.dc}`
         : '';
+      S.r = '';
+      S._lastDiceInfo = '';
+      S._lastRollTier = '';
       delete S.ux.lesson_retry_note;
       delete S.ux.lesson_retry_dice;
       saveState(S);
@@ -1928,6 +2072,42 @@ function applyChoiceAndAdvance(c, rollResult = null) {
       renderLessonContent(story.G.lesson, { scrollToBottom: true });
       return;
     }
+    return;
+  }
+
+  // Handle Lumina lesson choices in-scene so closing praise and transition stay sequential
+  if (S.cur === 'lesson2' && S.ux?.lesson2_stage === 'lit') {
+    if (!S.ux.lesson2_choice_done) {
+      const b0 = [S.mira | 0, S.teo | 0, S.trust | 0, S.love | 0];
+      if (c[2]) {
+        S[c[2]] = (S[c[2]] || 0) + 1;
+        S.last = c[2];
+        if (c[4]) S.mm.push([c[2], c[4]]);
+      }
+      if (c[3]) {
+        S[c[3]] = 1;
+      }
+      if (c[6]) c[6]();
+      let msg = c[4] || '';
+      const dd = story.bd(b0);
+      if (dd) msg = (msg ? msg + '<br>' : '') + `<b>${dd}</b>`;
+
+      S.ux.lesson2_stage = 'done';
+      S.ux.lesson2_outcome = c[2] || '';
+      S.ux.lesson2_choice_done = 1;
+      S.ux.lesson2_done_text = msg;
+      S.r = '';
+      S._lastDiceInfo = '';
+      S._lastRollTier = '';
+      saveState(S);
+      updateDock();
+      updateHeader();
+      updateLuminaButton();
+      updateLesson2Lighting();
+      renderLesson2Content(story.G.lesson2, { scrollToBottom: true });
+      return;
+    }
+    return;
   }
 
   const b0 = [S.mira | 0, S.teo | 0, S.trust | 0, S.love | 0];
@@ -2493,7 +2673,7 @@ function startNewScreen() {
   clearStageMontage();
   hideCharacterIntro(false);
   stageCaption.hidden = true;
-  stagePane.classList.remove('lumina-active', 'is-closeup', 'is-inspecting', 'has-intro');
+  stagePane.classList.remove('lumina-active', 'is-closeup', 'is-inspecting', 'has-intro', 'is-lesson2-dim', 'is-lesson2-lit');
   document.body.classList.remove('ice-mode');
   setScreen('title');
   updateMuteIcon();

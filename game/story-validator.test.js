@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createStoryContext } from './story-data.js';
-import { CHARACTER_INTROS } from './quest-meta.js';
+import { CHARACTER_INTROS, HOTSPOTS, SCENE_CHARACTERS, SPEAKERS } from './quest-meta.js';
+import { parseDialogueBlocks } from './engine.js';
 import {
   DEFAULT_REQUIRED_ENDINGS,
   formatReportRu,
@@ -248,7 +249,7 @@ test('валидация реального сюжета не имеет стр�
     const result = validateCurrentStory();
     assert.equal(result.ok, true);
     assert.equal(result.stats.sceneCount, 77);
-    assert.equal(result.stats.trCount, 31);
+    assert.equal(result.stats.trCount, 30);
     assert.equal(result.stats.endingCount, 6);
     assert.equal(result.stats.errorCount, 0);
     assert.equal(result.stats.unreachableCount, 0);
@@ -282,29 +283,38 @@ test('CLI поддерживает --json и завершается с кодо�
 
 test('сцена первой встречи с профессором Вейл (vale_meet) встроена корректно', () => {
   const story = createStoryContext();
-  const { G, TR, PH } = story;
+  const { G, TR, PH, LOC, DAY, LESSON_SCRIPT } = story;
 
   assert.ok(G.vale_meet, 'Узел G.vale_meet должен существовать');
   assert.equal(G.vale_meet.i, 'classroom_vale_door');
   assert.equal(PH.classroom_vale_door, 'classroom_vale_door.jpg');
   assert.equal(PH.classroom_clean, 'classroom_clean_retouched.jpg');
+  assert.equal(PH.morning_corridor_students, 'morning_corridor_students.jpg');
+  assert.equal(PH.classroom_to_library, 'classroom_to_library.jpg');
 
   const imgDir = path.resolve('Изображения');
   assert.ok(fs.existsSync(path.join(imgDir, 'classroom_vale_door.jpg')), 'classroom_vale_door.jpg должен существовать в Изображения/');
   assert.ok(fs.existsSync(path.join(imgDir, 'classroom_clean_retouched.jpg')), 'classroom_clean_retouched.jpg должен существовать в Изображения/');
+  assert.ok(fs.existsSync(path.join(imgDir, 'morning_corridor_students.jpg')), 'morning_corridor_students.jpg должен существовать в Изображения/');
+  assert.ok(fs.existsSync(path.join(imgDir, 'classroom_to_library.jpg')), 'classroom_to_library.jpg должен существовать в Изображения/');
 
-  // Маршрут corridor -> vale_meet -> class0
+  // Маршрут corridor -> vale_meet -> class0 без пустой интерлюдии
   assert.deepEqual(G.corridor.c, [['Идти на первый урок', 'vale_meet']]);
   assert.deepEqual(G.vale_meet.c, [['Войти в класс', 'class0']]);
   assert.ok(TR['corridor>vale_meet'], 'TR["corridor>vale_meet"] должен существовать');
-  assert.equal(TR['corridor>vale_meet'][0], 'classroom_vale_door');
+  assert.equal(TR['corridor>vale_meet'][0], 'morning_corridor_students');
   assert.equal(TR['corridor>class0'], undefined, 'Старый TR["corridor>class0"] должен быть перенесён, а не продублирован');
-  assert.ok(TR['vale_meet>class0'], 'TR["vale_meet>class0"] должен существовать');
-  assert.equal(TR['vale_meet>class0'][0], 'classroom_clean');
+  assert.equal(TR['vale_meet>class0'], undefined, 'Лишняя пустая интерлюдия TR["vale_meet>class0"] должна быть удалена');
+  assert.ok(
+    G.class0.t.some((line) => line.includes('направляется через зал к высокой резной кафедре')),
+    'Смысл приглашения и перехода к кафедре должен сохраняться в class0'
+  );
 
-  // Обе обязательные реплики Вейл присутствуют
+  // Обе обязательные реплики Вейл в vale_meet присутствуют и распознаются как диалоги
   assert.ok(G.vale_meet.t.some((line) => line.includes('магия не любит спешки. Особенно когда спешит тот, кто ещё не понял, что делает')));
   assert.ok(G.vale_meet.t.some((line) => line.includes('любопытство я приветствую. Именно оно иногда приводит к открытиям. А иногда — к необходимости объясняться с директором')));
+  const valeMeetBlocks = parseDialogueBlocks(G.vale_meet.t, 'Кай', SPEAKERS);
+  assert.equal(valeMeetBlocks.filter((b) => b.type === 'dialogue' && b.avatarKey === 'av_vale.jpg').length, 2);
 
   // Карточка знакомства перенесена на vale_meet и не дублируется в class0
   const valeIntros = CHARACTER_INTROS.filter((ch) => ch.id === 'vale');
@@ -312,7 +322,53 @@ test('сцена первой встречи с профессором Вейл 
   assert.deepEqual(valeIntros[0].scenes, ['vale_meet']);
   assert.ok(!valeIntros[0].scenes.includes('class0'));
 
-  // Существующие уроки, выходы и сцена с соперником сохранены
+  // Все 5 интерактивных действий G.class0.x достижимы через HOTSPOTS.class0 без дублей
+  const class0PinIdxs = HOTSPOTS.class0.map((p) => p.xIdx).filter((v) => v !== undefined).sort((a, b) => a - b);
+  assert.deepEqual(class0PinIdxs, G.class0.x.map((_, i) => i));
+  assert.equal(new Set(class0PinIdxs).size, class0PinIdxs.length);
+
+  // Единая визуальная постановка VALE_CLASS_LAYER в class0, lesson и lesson2
+  assert.ok(SCENE_CHARACTERS.class0, 'class0 должен быть в SCENE_CHARACTERS');
+  assert.strictEqual(SCENE_CHARACTERS.lesson, SCENE_CHARACTERS.class0);
+  assert.strictEqual(SCENE_CHARACTERS.lesson2, SCENE_CHARACTERS.class0);
+  assert.equal(SCENE_CHARACTERS.class0.bgFile, 'classroom_clean_retouched.jpg');
+  assert.equal(SCENE_CHARACTERS.class0.sprite, 'char_vale.png');
+
+  // Утверждённые реплики lesson и lesson2 из единого LESSON_SCRIPT, распознаваемые как диалоги
+  assert.ok(LESSON_SCRIPT?.lesson && LESSON_SCRIPT?.lesson2);
+  assert.ok(LESSON_SCRIPT.lesson.intro.includes('Не пытайтесь заставить предмет стать другим. Сначала поймите, чем он является сейчас.'));
+  assert.ok(LESSON_SCRIPT.lesson.eye.includes('Спичка с ушком? Хм. Не совсем то, что требовалось… но, признаюсь, весьма изобретательно.'));
+  assert.ok(LESSON_SCRIPT.lesson.success.includes('Вот теперь лучше. Видите? Иногда разница между ошибкой и открытием заключается всего в одном движении.'));
+  assert.ok(G.lesson.t.includes(LESSON_SCRIPT.lesson.intro));
+  assert.ok(G.lesson.t.includes(LESSON_SCRIPT.lesson.eye));
+  const lessonDialogue = parseDialogueBlocks(
+    [LESSON_SCRIPT.lesson.intro, LESSON_SCRIPT.lesson.eye, LESSON_SCRIPT.lesson.success, LESSON_SCRIPT.lesson.braveDone, LESSON_SCRIPT.lesson.cunningDone],
+    'Кай',
+    SPEAKERS
+  );
+  assert.equal(lessonDialogue.length, 5);
+  assert.ok(lessonDialogue.every((b) => b.type === 'dialogue' && b.avatarKey === 'av_vale.jpg'));
+
+  assert.ok(LESSON_SCRIPT.lesson2.darknessLine.includes('Не пугайтесь темноты. Она не всегда означает, что света больше нет. Иногда это просто возможность заметить его появление.'));
+  assert.ok(LESSON_SCRIPT.lesson2.ancientLine.includes('Заклинание «Люмина» старше многих книг в этой библиотеке. И, поверьте, некоторые книги здесь помнят больше своих читателей.'));
+  assert.ok(LESSON_SCRIPT.lesson2.afterWandLine.includes('Прекрасно. Запомните это ощущение. Не яркость света, а то мгновение, когда вы впервые поняли, что способны его создать.'));
+  assert.ok(LESSON_SCRIPT.lesson2.observationLine.includes('У вас хорошая наблюдательность. Постарайтесь её не растерять. В Эйдеморе она порой оказывается полезнее самой сильной палочки.'));
+  assert.ok(G.lesson2.t.includes(LESSON_SCRIPT.lesson2.darknessLine));
+  assert.ok(G.lesson2.t.includes(LESSON_SCRIPT.lesson2.ancientLine));
+  assert.ok(G.lesson2.t.includes(LESSON_SCRIPT.lesson2.howToLine));
+  const lesson2Dialogue = parseDialogueBlocks(
+    [LESSON_SCRIPT.lesson2.darknessLine, LESSON_SCRIPT.lesson2.ancientLine, LESSON_SCRIPT.lesson2.howToLine, LESSON_SCRIPT.lesson2.afterWandLine, LESSON_SCRIPT.lesson2.observationLine],
+    'Кай',
+    SPEAKERS
+  );
+  assert.equal(lesson2Dialogue.length, 5);
+  assert.ok(lesson2Dialogue.every((b) => b.type === 'dialogue' && b.avatarKey === 'av_vale.jpg'));
+
+  // Практика палочки в lesson2 существует
+  assert.ok(Array.isArray(G.lesson2.x) && G.lesson2.x.length >= 1);
+  assert.ok(G.lesson2.x[0][0].includes('Попробовать с палочкой'));
+
+  // Существующие уроки, выходы с галереей classroom_to_library и сцена с соперником сохранены
   assert.equal(G.class0.i, 'classroom_vale');
   assert.deepEqual(G.class0.c, [['Занять место за партой', 'lesson']]);
   assert.equal(G.lesson.i, 'classroom_vale');
@@ -322,7 +378,19 @@ test('сцена первой встречи с профессором Вейл 
   assert.ok(G.lesson.c.every((choice) => choice[1] === 'lesson2'));
   assert.ok(G.lesson2.c.every((choice) => choice[1] === 'lib0'));
   assert.ok(TR['lesson>lib0']);
+  assert.equal(TR['lesson>lib0'][0], 'classroom_to_library');
+  assert.equal(TR['lesson2>lib0'][0], 'classroom_to_library');
   assert.equal(TR['lesson2>lib0'], TR['lesson>lib0']);
   assert.ok(TR['r4>dlg3']);
   assert.equal(TR['r4>dlg3'][0], 'lesson');
+
+  // Заголовки LOC и дата DAY на всём маршруте
+  assert.equal(LOC.corridor?.[1], 'Коридор замка');
+  assert.equal(LOC.vale_meet?.[1], 'Класс трансфигурации (перед дверями)');
+  assert.equal(LOC.class0?.[1], 'Класс трансфигурации');
+  assert.equal(LOC.lesson?.[1], 'Класс трансфигурации');
+  assert.equal(LOC.lesson2?.[1], 'Класс трансфигурации');
+  assert.equal(DAY.vale_meet, '2 сентября, среда');
+  assert.equal(DAY.class0, '2 сентября, среда');
 });
+

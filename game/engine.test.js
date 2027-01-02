@@ -16,6 +16,9 @@ import {
   resolveHotspotMedia,
   resolveChoiceStageCue,
   advanceIntroQueue,
+  resolveLessonClosingLine,
+  shouldShowLesson2ObservationPraise,
+  isLuminaUnlocked,
 } from './engine.js';
 
 test('computeSkillOdds calculates exact 2d6 probabilities', () => {
@@ -178,3 +181,30 @@ test('advanceIntroQueue pops FIFO items safely', () => {
   assert.deepEqual(q3.rest, []);
 });
 
+test('lesson closing lines distinguish honest success, brave improvisation, and cunning cheat', () => {
+  const lines = {
+    success: 'Честный успех',
+    braveDone: 'Импровизация',
+    cunningDone: 'Нейтральное завершение',
+  };
+  assert.equal(resolveLessonClosingLine('wit', lines), 'Честный успех');
+  assert.equal(resolveLessonClosingLine('kind', lines), 'Честный успех');
+  assert.equal(resolveLessonClosingLine('brave', lines), 'Импровизация');
+  assert.equal(resolveLessonClosingLine('cunning', lines), 'Нейтральное завершение');
+  assert.equal(resolveLessonClosingLine('unknown', lines), '');
+});
+
+test('lesson2 observation praise and Lumina unlock follow expected state rules', () => {
+  assert.equal(shouldShowLesson2ObservationPraise('wit'), true);
+  assert.equal(shouldShowLesson2ObservationPraise('cunning'), true);
+  assert.equal(shouldShowLesson2ObservationPraise('brave'), false);
+  assert.equal(shouldShowLesson2ObservationPraise('kind'), false);
+
+  assert.equal(isLuminaUnlocked(null), false);
+  assert.equal(isLuminaUnlocked({ cur: 'lesson2', sp: 0 }), false);
+  assert.equal(isLuminaUnlocked({ cur: 'lesson2', sp: 1 }), true);
+  assert.equal(isLuminaUnlocked({ cur: 'lib0', sp: 1 }), true);
+  assert.equal(isLuminaUnlocked({ cur: 'library', sp: 0 }), true);
+  assert.equal(isLuminaUnlocked({ cur: 'fl7', sp: 0 }), true);
+  assert.equal(isLuminaUnlocked({ cur: 'c2a', sp: 0 }), true);
+});

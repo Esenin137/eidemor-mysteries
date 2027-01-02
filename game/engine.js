@@ -424,3 +424,36 @@ export function advanceIntroQueue(queue = []) {
   return { current: queue[0], rest: queue.slice(1) };
 }
 
+/**
+ * Selects the professor's closing line for the transfiguration lesson based on the chosen outcome.
+ * Honest transformations (wit/kind) receive the approved praise; brave/cunning receive distinct reactions.
+ */
+export function resolveLessonClosingLine(outcome, lessonLines = {}) {
+  if (outcome === 'brave') return lessonLines.braveDone || '';
+  if (outcome === 'cunning') return lessonLines.cunningDone || '';
+  if (outcome === 'wit' || outcome === 'kind') return lessonLines.success || '';
+  return '';
+}
+
+/**
+ * Returns true only when the lesson2 outcome specifically demonstrates keen observation/attention.
+ */
+export function shouldShowLesson2ObservationPraise(outcome) {
+  return outcome === 'wit' || outcome === 'cunning';
+}
+
+/**
+ * Determines whether the Lumina lantern utility should be unlocked for the current state.
+ * Remains locked in lesson2 until the wand practice actually succeeds (S.sp === 1).
+ */
+export function isLuminaUnlocked(state) {
+  if (!state) return false;
+  return !!(
+    state.sp ||
+    state.cur === 'library' ||
+    state.cur === 'fl7' ||
+    state.cur === 'portrait' ||
+    state.cur?.startsWith('c2') ||
+    state.cur === 'sr0'
+  );
+}

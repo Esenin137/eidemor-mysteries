@@ -283,7 +283,10 @@ export const HOTSPOTS = {
   ],
   class0: [
     { x: 18, y: 23, label: 'Клетка с совой', xIdx: 0 },
+    { x: 94, y: 49, label: 'Слово на доске', xIdx: 1, labelSide: 'left' },
     { x: 22, y: 32, label: 'Лиловая шишка', xIdx: 2, guaranteed: true, stageImage: 'pinecone.jpg', stageCaption: 'Лиловая шишка у окна' },
+    { x: 54, y: 42, label: 'Сова на шкафу', xIdx: 3 },
+    { x: 56, y: 63, label: 'Палочка на парте', xIdx: 4 },
   ],
   lib0: [
     { x: 18, y: 50, label: 'Ближний шкаф', xIdx: 0 },
@@ -589,4 +592,5 @@ export const SCENE_CHARACTERS = {
   },
   class0: VALE_CLASS_LAYER,
   lesson: VALE_CLASS_LAYER,
+  lesson2: VALE_CLASS_LAYER,
 };
