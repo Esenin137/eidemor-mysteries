@@ -571,3 +571,76 @@ test('блок 3: staircase_to_dorm.jpg (hall>dorm и dlg2>dorm) и autumn_eidem
   assert.equal(Object.keys(TR).length, 30);
 });
 
+test('блок 4: night_corridor_passage.jpg (night>corridor, 1376×768 JPEG) и сохранность library>fl7 (seventh.jpeg)', () => {
+  const { G, TR, PH } = createStoryContext();
+
+  // night>corridor подключён к новой иллюстрации 1376×768 JPEG
+  assert.equal(TR['night>corridor'][0], 'night_corridor_passage');
+  assert.equal(PH.night_corridor_passage, 'night_corridor_passage.jpg');
+  const nightPassPath = path.resolve('Изображения', 'night_corridor_passage.jpg');
+  assert.ok(fs.existsSync(nightPassPath));
+  assert.deepEqual(readJpegDimensions(nightPassPath), { width: 1376, height: 768 });
+
+  // Старый ключ night и файл corridor.jpg сохранены и используются остальными сценами
+  assert.equal(PH.night, 'corridor.jpg');
+  assert.equal(G.night.i, 'night');
+  assert.equal(G.corridor.i, 'night');
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'corridor.jpg')));
+
+  // Переход library>fl7 и седьмая улика сохранены без изменений
+  assert.equal(TR['library>fl7'][0], 'fl7');
+  assert.equal(PH.fl7, 'seventh.jpeg');
+  assert.equal(G.fl7.i, 'fl7');
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'seventh.jpeg')));
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'library_note.jpg')));
+  const notePin = HOTSPOTS.library.find((pin) => pin.label === 'Записка на столе');
+  assert.ok(notePin);
+  assert.deepEqual(resolveHotspotMedia(notePin, CLUES), {
+    file: 'library_note.jpg',
+    caption: 'Сложенная записка',
+  });
+
+  // Без дублей ключей
+  assert.equal(Object.keys(TR).length, 30);
+});
+
+test('блок 5: duel_hall_entrance.jpg (r2>r3, 1376×768 JPEG) и неизменность зала дуэлей и слоёв Марека', () => {
+  const { G, TR, PH } = createStoryContext();
+
+  // r2>r3 использует новую переходную иллюстрацию порога зала дуэлей 1376×768 JPEG
+  assert.equal(TR['r2>r3'][0], 'duel_hall_entrance');
+  assert.equal(PH.duel_hall_entrance, 'duel_hall_entrance.jpg');
+  const entrancePath = path.resolve('Изображения', 'duel_hall_entrance.jpg');
+  assert.ok(fs.existsSync(entrancePath));
+  assert.deepEqual(readJpegDimensions(entrancePath), { width: 1376, height: 768 });
+
+  // Существующие ключи, сцены и переходы зала дуэлей сохранены без изменений
+  assert.equal(PH.duel_hall, 'duel_hall.jpg');
+  assert.equal(PH.duel_hall_marek_r3, 'duel_hall_marek_r3.jpg');
+  assert.equal(PH.duel_hall_marek_duel, 'duel_hall_marek_duel.jpg');
+  assert.equal(TR['dlg3x>d0'][0], 'duel_hall');
+  assert.equal(TR['r4>dlg3'][0], 'lesson');
+  assert.equal(TR['r5>r6'][0], 'owlery_stairs');
+  assert.equal(G.r3.i, 'duel_hall_marek_r3');
+  assert.equal(G.r4.i, 'duel_hall');
+  assert.equal(G.d0.i, 'duel_hall_marek_duel');
+  assert.equal(G.duel.i, 'duel_hall_marek_duel');
+  assert.equal(G.dw.i, 'duel_hall_marek_r3');
+  assert.equal(G.dl.i, 'duel_hall_marek_duel');
+  assert.equal(G.r5.i, 'hall');
+  for (const img of ['duel_hall.jpg', 'duel_hall_marek_r3.jpg', 'duel_hall_marek_duel.jpg', 'char_marek_r3.png', 'char_marek_duel.png']) {
+    assert.ok(fs.existsSync(path.resolve('Изображения', img)), `${img} должен сохраняться`);
+  }
+
+  // Настройки SCENE_CHARACTERS для Марека не затронуты
+  const qmSrc = fs.readFileSync('game/quest-meta.js', 'utf8');
+  assert.match(qmSrc, /r3:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_r3\.png'[\s\S]*?anchorXPct:\s*50\.8/);
+  assert.match(qmSrc, /d0:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_duel\.png'[\s\S]*?anchorXPct:\s*64\.5/);
+  assert.match(qmSrc, /duel:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_duel\.png'[\s\S]*?hideWhenBoss:\s*true/);
+  assert.match(qmSrc, /dw:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_r3\.png'/);
+  assert.match(qmSrc, /dl:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_duel\.png'/);
+
+  // Без дублей ключей
+  assert.equal(Object.keys(TR).length, 30);
+});
+
