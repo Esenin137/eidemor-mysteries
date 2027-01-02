@@ -659,7 +659,19 @@ function playStageMontage(frames, fallbackKey = 'p1') {
   showStep(0, true);
 }
 
+const RIVAL_SCENE_IMAGES = {
+  r1: { m: 'courtyard_arch_violet.jpg', f: 'courtyard_arch_kai.jpg' },
+  r2: { m: 'courtyard_arch_violet.jpg', f: 'courtyard_arch_kai.jpg' },
+};
+
 function resolveSceneStageMedia(sceneId, imgKey) {
+  const rivalArt = sceneId ? RIVAL_SCENE_IMAGES[sceneId] : null;
+  if (rivalArt) {
+    return {
+      file: S && S.g === 'f' ? rivalArt.f : rivalArt.m,
+      character: null,
+    };
+  }
   const cfg = sceneId ? SCENE_CHARACTERS[sceneId] : null;
   if (cfg) {
     const hideChar = !!(cfg.hideWhenBoss && S?.boss);
@@ -1564,6 +1576,28 @@ function showScene(id, isRestore = false) {
           pinBtn.onclick = () => {
             audio.playTick();
             go();
+          };
+        } else if (pin.action === 'inspect') {
+          pinBtn.onclick = () => {
+            audio.playTick();
+            hideCharacterIntro(false);
+            inspectCard.innerHTML = `
+              <div class="inspect-overlay-row">
+                <div class="inspect-copy">
+                  <div class="inspect-head">
+                    <h3 class="inspect-title">${esc(pin.label)}</h3>
+                    <button type="button" class="icon-btn inspect-close-btn" id="inspect-close" aria-label="Закрыть">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </div>
+                  <p class="inspect-text">${esc(story.fx(pin.text || ''))}</p>
+                </div>
+              </div>
+            `;
+            inspectCard.hidden = false;
+            stageHint.hidden = true;
+            stagePane.classList.add('is-inspecting');
+            $('inspect-close').onclick = () => closeInspectCard();
           };
         }
         hotspotLayer.appendChild(pinBtn);

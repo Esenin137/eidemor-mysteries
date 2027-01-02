@@ -790,8 +790,9 @@ body.ice-mode .stage-layer.is-contain-wide .stage-ambient-bg {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   letter-spacing: 0.01em;
-  background: rgba(12, 15, 22, 0.88);
-  border: 1px solid rgba(226, 208, 174, 0.22);
+  color: #f7ead0;
+  background: rgba(12, 15, 22, 0.9);
+  border: 1px solid rgba(244, 211, 138, 0.32);
   padding: 4px 10px;
   border-radius: 4px;
   white-space: nowrap;

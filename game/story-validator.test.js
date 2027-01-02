@@ -302,7 +302,7 @@ test('сцена первой встречи с профессором Вейл 
   assert.deepEqual(G.corridor.c, [['Идти на первый урок', 'vale_meet']]);
   assert.deepEqual(G.vale_meet.c, [['Войти в класс', 'class0']]);
   assert.ok(TR['corridor>vale_meet'], 'TR["corridor>vale_meet"] должен существовать');
-  assert.equal(TR['corridor>vale_meet'][0], 'morning_corridor_students');
+  assert.equal(TR['corridor>vale_meet'][0], 'magic_classroom_door'); // обновлено в Блоке №7 (исходный morning_corridor_students.jpg сохранён)
   assert.equal(TR['corridor>class0'], undefined, 'Старый TR["corridor>class0"] должен быть перенесён, а не продублирован');
   assert.equal(TR['vale_meet>class0'], undefined, 'Лишняя пустая интерлюдия TR["vale_meet>class0"] должна быть удалена');
   assert.ok(
@@ -528,7 +528,7 @@ test('блок 2: три новые переходные иллюстрации 
   assert.equal(PH.stairs, 'stairs.jpg');
   assert.equal(PH.gate, 'gate.jpg');
   assert.equal(PH.train, 'train.jpg');
-  assert.equal(G.c2l.i, 'stairs');
+  assert.equal(G.c2l.i, 'ice_stairs_clean'); // обновлено в Блоке №7 (исходный stairs.jpg сохранён)
   assert.equal(G.gate.i, 'gate');
   assert.ok(fs.existsSync(path.resolve('Изображения', 'stairs.jpg')));
   assert.ok(fs.existsSync(path.resolve('Изображения', 'gate.jpg')));
@@ -706,10 +706,10 @@ test('блок 6: проверка всех 11 исправлений (пере�
   assert.ok(DS['схема лестниц'].includes('семи пролётов'));
   assert.ok(TW['схема лестниц'].includes('неподвижен'));
 
-  // Задача 5: улика «Седьмая лестница» без спойлера лестницы c2l
+  // Задача 5: улика «Седьмая лестница» без спойлера лестницы c2l (в Блоке №7 c2l переключён на чистый ice_stairs_clean)
   assert.equal(CLUES.clue_stairs_rule.image, 'seventh_stairs_note.jpg');
   assert.notEqual(CLUES.clue_stairs_rule.image, 'stairs.jpg');
-  assert.equal(G.c2l.i, 'stairs');
+  assert.equal(G.c2l.i, 'ice_stairs_clean');
 
   // Задача 6: класс трансфигурации — шишка на подоконнике, сова на шкафу и реплика Вейл
   const conePin = HOTSPOTS.class0.find((p) => p.label === 'Лиловая шишка');
@@ -743,5 +743,51 @@ test('блок 6: проверка всех 11 исправлений (пере�
   assert.equal(framePin.stageImage, 'falling_frame_gallery.jpg');
   assert.deepEqual([framePin.x, framePin.y], [52, 52]);
 });
+
+test('блок 7: двор под аркой (Вайолет/Кай), чистая ледяная лестница c2l и волшебная дверь расписания', () => {
+  const { G, TR, PH } = createStoryContext();
+  const appSrc = fs.readFileSync(path.resolve('game/app.js'), 'utf8');
+
+  // Все 3 новые иллюстрации Блока №7 существуют и строго 1376×768 JPEG
+  const block7Files = [
+    ['courtyard_arch_kai', 'courtyard_arch_kai.jpg'],
+    ['ice_stairs_clean', 'ice_stairs_clean.jpg'],
+    ['magic_classroom_door', 'magic_classroom_door.jpg'],
+  ];
+  for (const [phKey, fileName] of block7Files) {
+    assert.equal(PH[phKey], fileName, `PH["${phKey}"] должен указывать на ${fileName}`);
+    const p = path.resolve('Изображения', fileName);
+    assert.ok(fs.existsSync(p), `${fileName} должен существовать`);
+    assert.deepEqual(readJpegDimensions(p), { width: 1376, height: 768 }, `${fileName} должен быть 1376×768`);
+  }
+
+  // Старые ресурсы сохранены
+  for (const [oldKey, oldFile] of [
+    ['courtyard_arch_violet', 'courtyard_arch_violet.jpg'],
+    ['stairs', 'stairs.jpg'],
+    ['morning_corridor_students', 'morning_corridor_students.jpg'],
+  ]) {
+    assert.equal(PH[oldKey], oldFile);
+    assert.ok(fs.existsSync(path.resolve('Изображения', oldFile)));
+  }
+
+  // Задача 1: Вайолет/Кай во дворе r1/r2 и согласованный род в G.r2
+  assert.ok(appSrc.includes("r1: { m: 'courtyard_arch_violet.jpg', f: 'courtyard_arch_kai.jpg' }"));
+  assert.ok(appSrc.includes("r2: { m: 'courtyard_arch_violet.jpg', f: 'courtyard_arch_kai.jpg' }"));
+  assert.ok(G.r2.x[0][1].includes('Тих{ая|ий}.'));
+
+  // Задача 2: чистая ледяная лестница в c2l
+  assert.equal(G.c2l.i, 'ice_stairs_clean');
+
+  // Задача 3: волшебная дверь расписания на corridor>vale_meet
+  assert.equal(TR['corridor>vale_meet'][0], 'magic_classroom_door');
+  assert.ok(TR['corridor>vale_meet'][1].includes('неподвижные'));
+  assert.ok(TR['corridor>vale_meet'][1].includes('расписанию'));
+  assert.equal(TR_HOTSPOTS['corridor>vale_meet'].length, 1);
+  assert.equal(TR_HOTSPOTS['corridor>vale_meet'][0].action, 'inspect');
+  assert.equal(TR_HOTSPOTS['corridor>vale_meet'][0].label, 'Планка расписания');
+  assert.deepEqual([TR_HOTSPOTS['corridor>vale_meet'][0].x, TR_HOTSPOTS['corridor>vale_meet'][0].y], [13.8, 50.0]);
+});
+
 
 
