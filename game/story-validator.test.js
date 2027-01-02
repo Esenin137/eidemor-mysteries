@@ -536,3 +536,38 @@ test('блок 2: три новые переходные иллюстрации 
   // Счётчики не содержат дублей ключей
   assert.equal(Object.keys(TR).length, 30);
 });
+
+test('блок 3: staircase_to_dorm.jpg (hall>dorm и dlg2>dorm) и autumn_eidemor.jpg (fin2>v1), строго 1376×768 JPEG', () => {
+  const { G, TR, PH } = createStoryContext();
+
+  // Оба перехода к спальне используют один и тот же новый ключ staircase_to_dorm
+  assert.equal(TR['hall>dorm'][0], 'staircase_to_dorm');
+  assert.equal(TR['dlg2>dorm'][0], 'staircase_to_dorm');
+  assert.strictEqual(TR['dlg2>dorm'], TR['hall>dorm']);
+  assert.equal(PH.staircase_to_dorm, 'staircase_to_dorm.jpg');
+  const stairPath = path.resolve('Изображения', 'staircase_to_dorm.jpg');
+  assert.ok(fs.existsSync(stairPath));
+  assert.deepEqual(readJpegDimensions(stairPath), { width: 1376, height: 768 });
+
+  // Переход fin2>v1 использует autumn_eidemor.jpg
+  assert.equal(TR['fin2>v1'][0], 'autumn_eidemor');
+  assert.equal(PH.autumn_eidemor, 'autumn_eidemor.jpg');
+  const autumnPath = path.resolve('Изображения', 'autumn_eidemor.jpg');
+  assert.ok(fs.existsSync(autumnPath));
+  assert.deepEqual(readJpegDimensions(autumnPath), { width: 1376, height: 768 });
+
+  // Старые ключи, файлы и сцены сохранены без изменений
+  assert.equal(PH.dorm, 'dorm.jpg');
+  assert.equal(PH.castle, 'castle.jpg');
+  assert.equal(G.dorm.i, 'dorm');
+  assert.equal(G.v1.i, 'castle');
+  assert.equal(TR['dorm>night'][0], 'dorm');
+  assert.equal(TR['train>castle'][0], 'castle');
+  for (const img of ['great_hall.jpg', 'dorm.jpg', 'castle_eidemor.jpg', 'lake_dawn_eidemor.jpg', 'morning_corridor_students.jpg']) {
+    assert.ok(fs.existsSync(path.resolve('Изображения', img)), `${img} должен сохраняться`);
+  }
+
+  // Без дублирующих ключей в TR
+  assert.equal(Object.keys(TR).length, 30);
+});
+
