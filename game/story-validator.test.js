@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createStoryContext } from './story-data.js';
-import { CHARACTER_INTROS, CHOICE_STAGE_CUES, CLUES, HOTSPOTS, SCENE_CHARACTERS, SPEAKERS } from './quest-meta.js';
+import { CHARACTER_INTROS, CHOICE_STAGE_CUES, CLUES, HOTSPOTS, SCENE_CHARACTERS, SPEAKERS, TR_HOTSPOTS } from './quest-meta.js';
 import { parseDialogueBlocks, resolveChoiceStageCue, resolveHotspotMedia } from './engine.js';
 import {
   DEFAULT_REQUIRED_ENDINGS,
@@ -249,7 +249,7 @@ test('валидация реального сюжета не имеет стр�
     const result = validateCurrentStory();
     assert.equal(result.ok, true);
     assert.equal(result.stats.sceneCount, 77);
-    assert.equal(result.stats.trCount, 30);
+    assert.equal(result.stats.trCount, 31); // +TR["pr1b>pr2"] добавлен в Блоке №6
     assert.equal(result.stats.endingCount, 6);
     assert.equal(result.stats.errorCount, 0);
     assert.equal(result.stats.unreachableCount, 0);
@@ -343,7 +343,7 @@ test('сцена первой встречи с профессором Вейл 
   assert.ok(SCENE_CHARACTERS.class0, 'class0 должен быть в SCENE_CHARACTERS');
   assert.strictEqual(SCENE_CHARACTERS.lesson, SCENE_CHARACTERS.class0);
   assert.strictEqual(SCENE_CHARACTERS.lesson2, SCENE_CHARACTERS.class0);
-  assert.equal(SCENE_CHARACTERS.class0.bgFile, 'classroom_clean_retouched.jpg');
+  assert.equal(SCENE_CHARACTERS.class0.bgFile, 'classroom_transfig_fixed.jpg');
   assert.equal(SCENE_CHARACTERS.class0.sprite, 'char_vale.png');
 
   // Утверждённые реплики lesson и lesson2 из единого LESSON_SCRIPT, распознаваемые как диалоги
@@ -412,9 +412,10 @@ test('блок 1: очистка переходов TR, fallback p0>p1, утре
   const { TR, PH } = createStoryContext();
   const appSrc = fs.readFileSync('game/app.js', 'utf8');
 
-  // 1. pr2>p0 явно разрешается в station (station.jpg) без спец-переопределения в app.js
-  assert.equal(TR['pr2>p0'][0], 'station');
-  assert.equal(PH[TR['pr2>p0'][0]], 'station.jpg');
+  // 1. pr2>p0 использует отдельную переходную иллюстрацию дороги к вокзалу (блок 6), PH.station сохранён
+  assert.equal(TR['pr2>p0'][0], 'departure_to_station');
+  assert.equal(PH[TR['pr2>p0'][0]], 'departure_to_station.jpg');
+  assert.equal(PH.station, 'station.jpg');
   assert.ok(!appSrc.includes("tk === 'pr2>p0'"), 'Избыточное переопределение tk === pr2>p0 должно быть удалено из app.js');
 
   // 2. p0>p1 имеет fallback platform_trolley (platform_trolley.jpg), а не platform.jpg
@@ -533,8 +534,8 @@ test('блок 2: три новые переходные иллюстрации 
   assert.ok(fs.existsSync(path.resolve('Изображения', 'gate.jpg')));
   assert.ok(fs.existsSync(path.resolve('Изображения', 'train.jpg')));
 
-  // Счётчики не содержат дублей ключей
-  assert.equal(Object.keys(TR).length, 30);
+  // Счётчики не содержат дублей ключей (с учётом TR["pr1b>pr2"] из блока 6)
+  assert.equal(Object.keys(TR).length, 31);
 });
 
 test('блок 3: staircase_to_dorm.jpg (hall>dorm и dlg2>dorm) и autumn_eidemor.jpg (fin2>v1), строго 1376×768 JPEG', () => {
@@ -567,8 +568,8 @@ test('блок 3: staircase_to_dorm.jpg (hall>dorm и dlg2>dorm) и autumn_eidem
     assert.ok(fs.existsSync(path.resolve('Изображения', img)), `${img} должен сохраняться`);
   }
 
-  // Без дублирующих ключей в TR
-  assert.equal(Object.keys(TR).length, 30);
+  // Без дублирующих ключей в TR (с учётом TR["pr1b>pr2"] из блока 6)
+  assert.equal(Object.keys(TR).length, 31);
 });
 
 test('блок 4: night_corridor_passage.jpg (night>corridor, 1376×768 JPEG) и сохранность library>fl7 (seventh.jpeg)', () => {
@@ -600,8 +601,8 @@ test('блок 4: night_corridor_passage.jpg (night>corridor, 1376×768 JPEG) и
     caption: 'Сложенная записка',
   });
 
-  // Без дублей ключей
-  assert.equal(Object.keys(TR).length, 30);
+  // Без дублей ключей (с учётом TR["pr1b>pr2"] из блока 6)
+  assert.equal(Object.keys(TR).length, 31);
 });
 
 test('блок 5: duel_hall_entrance.jpg (r2>r3, 1376×768 JPEG) и неизменность зала дуэлей и слоёв Марека', () => {
@@ -622,7 +623,7 @@ test('блок 5: duel_hall_entrance.jpg (r2>r3, 1376×768 JPEG) и неизме
   assert.equal(TR['r4>dlg3'][0], 'lesson');
   assert.equal(TR['r5>r6'][0], 'owlery_stairs');
   assert.equal(G.r3.i, 'duel_hall_marek_r3');
-  assert.equal(G.r4.i, 'duel_hall');
+  assert.equal(G.r4.i, 'duel_hall_training');
   assert.equal(G.d0.i, 'duel_hall_marek_duel');
   assert.equal(G.duel.i, 'duel_hall_marek_duel');
   assert.equal(G.dw.i, 'duel_hall_marek_r3');
@@ -640,7 +641,107 @@ test('блок 5: duel_hall_entrance.jpg (r2>r3, 1376×768 JPEG) и неизме
   assert.match(qmSrc, /dw:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_r3\.png'/);
   assert.match(qmSrc, /dl:\s*\{[\s\S]*?bgFile:\s*'duel_hall\.jpg'[\s\S]*?sprite:\s*'char_marek_duel\.png'/);
 
-  // Без дублей ключей
-  assert.equal(Object.keys(TR).length, 30);
+  // Без дублей ключей (с учётом TR["pr1b>pr2"] из блока 6)
+  assert.equal(Object.keys(TR).length, 31);
 });
+
+test('блок 6: проверка всех 11 исправлений (переходы, hotspot-ы, неподвижные лестницы, без спойлера, персонажи, манекен, рама)', () => {
+  const { G, TR, TR_LOC, PH, DS, TW } = createStoryContext();
+
+  // Все новые изображения блока 6 существуют и строго 1376×768 JPEG
+  const newFiles = [
+    ['alley_to_wand_shop', 'alley_to_wand_shop.jpg'],
+    ['wand_shop_entrance', 'wand_shop_entrance.jpg'],
+    ['departure_to_station', 'departure_to_station.jpg'],
+    ['seventh_stairs_note', 'seventh_stairs_note.jpg'],
+    ['classroom_transfig_fixed', 'classroom_transfig_fixed.jpg'],
+    ['library_with_librarian', 'library_with_librarian.jpg'],
+    ['courtyard_arch_violet', 'courtyard_arch_violet.jpg'],
+    ['duel_hall_training', 'duel_hall_training.jpg'],
+    ['training_glove_mannequin', 'training_glove_mannequin.jpg'],
+    ['falling_frame_gallery', 'falling_frame_gallery.jpg'],
+  ];
+  for (const [phKey, fileName] of newFiles) {
+    assert.equal(PH[phKey], fileName, `PH["${phKey}"] должен указывать на ${fileName}`);
+    const p = path.resolve('Изображения', fileName);
+    assert.ok(fs.existsSync(p), `${fileName} должен существовать`);
+    assert.deepEqual(readJpegDimensions(p), { width: 1376, height: 768 }, `${fileName} должен быть 1376×768`);
+  }
+
+  // Задачи 1 и 2: переходы pr1b>pr2 (с интерактивной дверью лавки) и pr2>p0 и заголовки TR_LOC
+  assert.equal(TR['pr1b>pr2'][0], 'wand_shop_entrance');
+  assert.equal(TR_HOTSPOTS['pr1b>pr2'].length, 1);
+  assert.equal(TR_HOTSPOTS['pr1b>pr2'][0].label, 'Войти в лавку');
+  assert.equal(TR_HOTSPOTS['pr1b>pr2'][0].action, 'enter');
+  assert.equal(TR_HOTSPOTS['pr1b>pr2'][0].revealLabel, true);
+  assert.deepEqual([TR_HOTSPOTS['pr1b>pr2'][0].x, TR_HOTSPOTS['pr1b>pr2'][0].y], [42.5, 66.0]);
+  assert.equal(TR['pr2>p0'][0], 'departure_to_station');
+  assert.equal(TR_LOC['pr1b>pr2'], 'Переулок у лавки палочек');
+  assert.equal(TR_LOC['pr2>p0'], 'Сборы и дорога на вокзал');
+  assert.equal(G.pr1b.i, 'kitchen_agata');
+  assert.equal(G.pr2.i, 'shop');
+  assert.equal(G.p0.i, 'station');
+
+  // Задача 3: каменный кабан на столбе ворот (не в небе)
+  assert.equal(HOTSPOTS.gate[0].x, 40.5);
+  assert.equal(HOTSPOTS.gate[0].y, 60);
+
+  // Задача 4: согласованная концепция мира (лестницы неподвижные, нет говорящих не-Орвин портретов)
+  const sdSrc = fs.readFileSync('game/story-data.js', 'utf8');
+  const qmSrc = fs.readFileSync('game/quest-meta.js', 'utf8');
+  for (const forbidden of [
+    'меняют ступени местами',
+    'Портреты зевают',
+    'складываются в нужный маршрут',
+    'Зарисовать движение лестниц',
+    'Лестницы пытаются вас запутать',
+    'не меняют маршрут',
+    'Мальчик в раме на миг подмигивает',
+    'говорит голосом профессора Вейл',
+    'Лестницы замка меняют маршрут',
+  ]) {
+    assert.ok(!sdSrc.includes(forbidden), `Старый текст "${forbidden}" не должен оставаться в story-data.js`);
+    assert.ok(!qmSrc.includes(forbidden), `Старый текст "${forbidden}" не должен оставаться в quest-meta.js`);
+  }
+  assert.ok(DS['схема лестниц'].includes('семи пролётов'));
+  assert.ok(TW['схема лестниц'].includes('неподвижен'));
+
+  // Задача 5: улика «Седьмая лестница» без спойлера лестницы c2l
+  assert.equal(CLUES.clue_stairs_rule.image, 'seventh_stairs_note.jpg');
+  assert.notEqual(CLUES.clue_stairs_rule.image, 'stairs.jpg');
+  assert.equal(G.c2l.i, 'stairs');
+
+  // Задача 6: класс трансфигурации — шишка на подоконнике, сова на шкафу и реплика Вейл
+  const conePin = HOTSPOTS.class0.find((p) => p.label === 'Лиловая шишка');
+  const owlPin = HOTSPOTS.class0.find((p) => p.label === 'Сова на шкафу');
+  assert.deepEqual([conePin.x, conePin.y], [22.3, 42.5]);
+  assert.deepEqual([owlPin.x, owlPin.y], [73.5, 26.5]);
+  const valeBlocks = parseDialogueBlocks(G.class0.x[3][1].split('\n'), 'Кай', SPEAKERS);
+  assert.ok(valeBlocks.some((b) => b.type === 'dialogue' && b.speaker === 'Профессор Вейл' && b.avatarKey === 'av_vale.jpg'));
+
+  // Задача 7: библиотекарь виден в lib0 и library
+  assert.equal(G.lib0.i, 'library_with_librarian');
+  assert.equal(G.library.i, 'library_with_librarian');
+
+  // Задача 8: узор на раме Орвина — на нижней планке
+  const runePin = HOTSPOTS.portrait.find((p) => p.label === 'Узор на раме');
+  assert.deepEqual([runePin.x, runePin.y], [50, 86]);
+
+  // Задача 9: Вайолет на скамье под аркой в r1 и r2
+  assert.equal(G.r1.i, 'courtyard_arch_violet');
+  assert.equal(G.r2.i, 'courtyard_arch_violet');
+
+  // Задача 10: перчатка в манекене на r4
+  assert.equal(G.r4.i, 'duel_hall_training');
+  assert.equal(HOTSPOTS.r4[0].x, 83.5);
+  assert.equal(HOTSPOTS.r4[0].y, 56.5);
+  assert.equal(HOTSPOTS.r4[0].stageImage, 'training_glove_mannequin.jpg');
+
+  // Задача 11: галерея портретов — полноценная картина в раме с медальоном под ней
+  assert.equal(CLUES.clue_falling_frame.image, 'falling_frame_gallery.jpg');
+  const framePin = HOTSPOTS.c2g.find((p) => p.label === 'Последняя рама');
+  assert.equal(framePin.stageImage, 'falling_frame_gallery.jpg');
+  assert.deepEqual([framePin.x, framePin.y], [52, 52]);
+});
+
 

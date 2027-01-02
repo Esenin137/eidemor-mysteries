@@ -826,6 +826,19 @@ body.ice-mode .stage-layer.is-contain-wide .stage-ambient-bg {
   transform: translate(0, -50%);
 }
 
+.hotspot-pin.is-door-action .hotspot-dot {
+  border-color: #f4d38a;
+  background: rgba(24, 18, 12, 0.8);
+  box-shadow: 0 0 0 5px rgba(212, 162, 83, 0.22), 0 0 22px rgba(244, 200, 108, 0.65);
+}
+
+.hotspot-pin.is-door-action .hotspot-label {
+  color: #f7ead0;
+  background: rgba(14, 14, 18, 0.92);
+  border-color: rgba(244, 211, 138, 0.48);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
 /* Inspection Popover at Bottom of Stage */
 .inspect-card {
   position: absolute;

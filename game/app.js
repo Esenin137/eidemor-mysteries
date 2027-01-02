@@ -6,6 +6,7 @@ import {
   CLUES,
   DEDUCTIONS,
   HOTSPOTS,
+  TR_HOTSPOTS,
   SKILL_CHECKS,
   MAP_NODES,
   MAP_EDGES,
@@ -1536,8 +1537,53 @@ function showScene(id, isRestore = false) {
     } else {
       renderStageImage(trImgKey);
     }
+    const go = () => showScene(id);
+    const trPins = TR_HOTSPOTS[tk] || [];
     hotspotLayer.innerHTML = '';
-    stageHint.textContent = '';
+    if (trPins.length > 0) {
+      const expectedFile = resolveStageFile(story.PH[trImgKey] || '');
+      if (expectedFile && activeStageFile !== expectedFile) {
+        hotspotLayer.classList.add('is-awaiting-image');
+      } else {
+        hotspotLayer.classList.remove('is-awaiting-image');
+      }
+      trPins.forEach((pin) => {
+        const pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'hotspot-pin'
+          + (pin.action === 'enter' ? ' is-door-action' : '')
+          + (pin.revealLabel ? ' reveal-label' : '')
+          + (pin.labelSide === 'left' ? ' is-label-left' : '');
+        pinBtn.dataset.x = String(pin.x);
+        pinBtn.dataset.y = String(pin.y);
+        pinBtn.style.left = `${pin.x}%`;
+        pinBtn.style.top = `${pin.y}%`;
+        pinBtn.setAttribute('aria-label', pin.ariaLabel || pin.label);
+        pinBtn.innerHTML = `<span class="hotspot-dot"></span><span class="hotspot-label">${esc(pin.label)}</span>`;
+        if (pin.action === 'enter') {
+          pinBtn.onclick = () => {
+            audio.playTick();
+            go();
+          };
+        }
+        hotspotLayer.appendChild(pinBtn);
+      });
+      positionHotspots();
+      stageHint.hidden = false;
+      stageHint.textContent = trPins[0].hint || '';
+    } else {
+      hotspotLayer.classList.remove('is-awaiting-image');
+      stageHint.textContent = '';
+    }
+
+    const trLocName = story.TR_LOC?.[tk];
+    if (trLocName) {
+      const progress = computeQuestProgress(S, Object.keys(CLUES).length, DEDUCTIONS.length, getUnlockedEndings().length);
+      storyHeaderLeft.innerHTML = `<strong>${esc(S.n)}</strong>${S.f ? ` · ${esc(story.F[S.f][0])}` : ''} · ${esc(trLocName)}`;
+      storyHeaderRight.textContent = `Улики ${progress.clues}/${progress.totalClues} · Озарения ${progress.deductions}/${progress.totalDeductions}`;
+      locTitle.textContent = trLocName;
+      locMeta.textContent = S.day ? `${S.day}${S.sp ? ' · Люмина изучена' : ''}` : (S.sp ? 'Люмина изучена' : 'Первый курс');
+    }
 
     storyScroll.innerHTML = '';
     if (S.r) {
@@ -1553,11 +1599,11 @@ function showScene(id, isRestore = false) {
 
     choicesArea.innerHTML = '';
     currentChoices = [];
+    const enterPin = trPins.find((p) => p.action === 'enter');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'choice-btn is-primary';
-    btn.textContent = 'Продолжить';
-    const go = () => showScene(id);
+    btn.textContent = enterPin ? enterPin.label : 'Продолжить';
     btn.onclick = go;
     choicesArea.appendChild(btn);
     currentChoices.push(go);

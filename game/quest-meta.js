@@ -37,7 +37,7 @@ export const ITEM_ART = {
   'медальон с вырезанной лисой': 'fox_medallion.jpg',
   'латунная шестерёнка': 'gears.jpg',
   'компас времени': 'time_compass.jpg',
-  'тренировочная перчатка': 'training_glove.jpg',
+  'тренировочная перчатка': 'training_glove_mannequin.jpg',
   'совиное перо': 'owl_feather.jpg',
   'ржавый ключ с вензелем «О»': 'klyuch.jpg',
   'схема лестниц': 'stairs_diagram.jpg',
@@ -46,7 +46,7 @@ export const ITEM_ART = {
 
 export const CLUE_THREADS = {
   whisper: { title: 'Шёпот и иней', desc: 'Откуда берётся мороз и чей голос зовёт по имени' },
-  seventh: { title: 'Седьмой этаж', desc: 'Скрытая география лестниц и вырванные страницы' },
+  seventh: { title: 'Седьмой этаж', desc: 'Закрытый верхний пролёт и вырванные страницы' },
   elm: { title: 'Эльм и Орвин', desc: 'Судьба забытого ученика и тайна портрета' },
   renn: { title: 'Семья Ренн', desc: 'Старая обида, сны и семейный кулон' },
   time: { title: 'Печать времени', desc: 'Остановившиеся часы и способ вернуть их ход' },
@@ -85,8 +85,8 @@ export const CLUES = {
     id: 'clue_stairs_rule',
     thread: 'seventh',
     title: 'Седьмая лестница',
-    summary: 'Лестницы замка меняют маршрут, но седьмая всегда возвращается в одну точку.',
-    image: 'stairs.jpg',
+    summary: 'Все лестницы замка обычные и неподвижные, но седьмой пролёт ведёт к давно запертой двери, которую вычеркнули из планов.',
+    image: 'seventh_stairs_note.jpg',
   },
   clue_seventh_missing: {
     id: 'clue_seventh_missing',
@@ -114,7 +114,7 @@ export const CLUES = {
     thread: 'elm',
     title: 'Портрет падения',
     summary: 'На последней картине галереи башня, падающий мальчик и Орвин с поднятой палочкой.',
-    image: 'falling_frame.jpg',
+    image: 'falling_frame_gallery.jpg',
   },
   clue_wooden_fox: {
     id: 'clue_wooden_fox',
@@ -267,7 +267,7 @@ export const HOTSPOTS = {
     { x: 35, y: 72, label: 'Чёрная вода', xIdx: 0, stageImage: 'lake.jpg', stageCaption: 'Воды озера' },
   ],
   gate: [
-    { x: 33, y: 45, label: 'Каменный кабан', xIdx: 0 },
+    { x: 40.5, y: 60, label: 'Каменный кабан', xIdx: 0 },
   ],
   hat: [
     { x: 50, y: 16, label: 'Свод созвездий', xIdx: 0 },
@@ -282,10 +282,10 @@ export const HOTSPOTS = {
     { x: 52, y: 36, label: 'Узкое окно', xIdx: 1 },
   ],
   class0: [
-    { x: 18, y: 23, label: 'Клетка с совой', xIdx: 0 },
-    { x: 94, y: 49, label: 'Слово на доске', xIdx: 1, labelSide: 'left' },
-    { x: 22, y: 32, label: 'Лиловая шишка', xIdx: 2, guaranteed: true, stageImage: 'pinecone.jpg', stageCaption: 'Лиловая шишка у окна' },
-    { x: 54, y: 42, label: 'Сова на шкафу', xIdx: 3 },
+    { x: 17.5, y: 24, label: 'Клетка с совой', xIdx: 0 },
+    { x: 94, y: 44, label: 'Слово на доске', xIdx: 1, labelSide: 'left' },
+    { x: 22.3, y: 42.5, label: 'Лиловая шишка', xIdx: 2, guaranteed: true, stageImage: 'pinecone.jpg', stageCaption: 'Лиловая шишка на подоконнике' },
+    { x: 73.5, y: 26.5, label: 'Сова на шкафу', xIdx: 3, labelSide: 'left' },
     { x: 56, y: 63, label: 'Палочка на парте', xIdx: 4 },
   ],
   lib0: [
@@ -302,7 +302,7 @@ export const HOTSPOTS = {
     { x: 78, y: 48, label: 'Скрытая метка', lumina: true, clue: 'clue_reverse_notes', text: 'В тепле света на камне проступают четыре ноты — их зеркальное отражение совпадает с узором рамы.', stageImage: 'frame_runes.jpg', stageCaption: 'Четыре руны на раме' },
   ],
   portrait: [
-    { x: 33, y: 42, label: 'Узор на раме', clue: 'clue_reverse_notes', text: 'Резьба на раме вовсе не случайная: четыре знака выстроены, как нотная строка.', stageImage: 'frame_runes.jpg', stageCaption: 'Четыре руны на раме' },
+    { x: 50, y: 86, label: 'Узор на раме', clue: 'clue_reverse_notes', text: 'Резьба на нижней планке рамы вовсе не случайная: четыре знака выстроены, как нотная строка.', stageImage: 'frame_runes.jpg', stageCaption: 'Четыре руны на раме' },
     { x: 22, y: 66, label: 'Замороженный край', clue: 'clue_cold_frost', text: 'Из щели за холстом тянет тем же сухим инеем, что затянул окна поезда.', stageImage: 'rama7.jpg', stageCaption: 'Рама на седьмом этаже' },
     { x: 60, y: 44, label: 'Водяной знак', lumina: true, clue: 'clue_orvin_button', text: 'На полях рамы выжжена маленькая сова с песочными часами — та самая эмблема, что на старой пуговице.', stageImage: 'owl_button.jpg', stageCaption: 'Пуговица с эмблемой совы' },
   ],
@@ -313,7 +313,7 @@ export const HOTSPOTS = {
     { x: 33, y: 84, label: 'Тетрадь Ренн', clue: 'clue_dream_tower', text: 'Сквозь неровные строки проступает фраза: «Лёд помнит имя. Башня не кончается».', stageImage: 'dream_sketch.jpg', stageCaption: 'Записи из тетради снов' },
   ],
   r4: [
-    { x: 64, y: 56, label: 'Манекены', xIdx: 1, guaranteed: true, stageImage: 'training_glove.jpg', stageCaption: 'Тренировочная перчатка' },
+    { x: 83.5, y: 56.5, label: 'Перчатка в манекене', xIdx: 1, labelSide: 'left', guaranteed: true, stageImage: 'training_glove_mannequin.jpg', stageCaption: 'Тренировочная перчатка в манекене' },
   ],
   r6: [
     { x: 74, y: 52, label: 'Совы на перилах', xIdx: 2, guaranteed: true, stageImage: 'owl_feather.jpg', stageCaption: 'Светящееся совиное перо' },
@@ -330,7 +330,7 @@ export const HOTSPOTS = {
   ],
   c2g: [
     { x: 28, y: 64, label: 'Табличка под рамой', xIdx: 0, clue: 'clue_letter_e', stageImage: 'gallery.jpg', stageCaption: 'Стёртое имя ученика' },
-    { x: 56, y: 48, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'falling_frame.jpg', stageCaption: 'Башня, падающий мальчик и Орвин с поднятой палочкой' },
+    { x: 52, y: 52, label: 'Последняя рама', xIdx: 1, guaranteed: true, clue: 'clue_falling_frame', stageImage: 'falling_frame_gallery.jpg', stageCaption: 'Картина в раме и медальон под ней' },
   ],
   c2l: [
     { x: 48, y: 66, label: 'Ледяные ступени', xIdx: 0 },
@@ -359,6 +359,21 @@ export const HOTSPOTS = {
   sr0: [
     { x: 72, y: 72, label: 'Компас на столе', xIdx: 0, stageImage: 'time_compass.jpg', stageCaption: 'Компас времени' },
     { x: 26, y: 40, label: 'Серебряные буквы', xIdx: 1, lumina: true, text: 'Буквы складываются в подсказку: «Помни о часах — ответы короче, чем кажутся».' },
+  ],
+};
+
+// Interactive door/transition hotspots rendered on TR interlude illustrations.
+export const TR_HOTSPOTS = {
+  'pr1b>pr2': [
+    {
+      x: 42.5,
+      y: 66.0,
+      label: 'Войти в лавку',
+      action: 'enter',
+      revealLabel: true,
+      ariaLabel: 'Войти в лавку волшебных палочек',
+      hint: 'Нажмите на дверь лавки, чтобы войти внутрь',
+    },
   ],
 };
 
@@ -504,7 +519,7 @@ export const ENDING_STAGE_IMAGES = {
 // Shared layer configuration for Professor Vale behind the lectern (reused verbatim by class0 and lesson).
 const VALE_CLASS_LAYER = {
   id: 'vale_class0',
-  bgFile: 'classroom_clean_retouched.jpg',
+  bgFile: 'classroom_transfig_fixed.jpg',
   sprite: 'char_vale.png',
   aspect: '347 / 764',
   animation: 'vale',
