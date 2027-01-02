@@ -322,9 +322,21 @@ test('сцена первой встречи с профессором Вейл 
   assert.deepEqual(valeIntros[0].scenes, ['vale_meet']);
   assert.ok(!valeIntros[0].scenes.includes('class0'));
 
-  // Все 5 интерактивных действий G.class0.x достижимы через HOTSPOTS.class0 без дублей
-  const class0PinIdxs = HOTSPOTS.class0.map((p) => p.xIdx).filter((v) => v !== undefined).sort((a, b) => a - b);
-  assert.deepEqual(class0PinIdxs, G.class0.x.map((_, i) => i));
+  // Все 5 интерактивных действий G.class0.x достижимы через HOTSPOTS.class0 без дублей и имеют непустой текст
+  const class0Pins = HOTSPOTS.class0.filter((p) => p.xIdx !== undefined);
+  assert.equal(class0Pins.length, 5);
+  assert.equal(G.class0.x.length, 5);
+  class0Pins.forEach((pin) => {
+    const entry = G.class0.x[pin.xIdx];
+    assert.ok(Array.isArray(entry), `HOTSPOTS.class0 "${pin.label}" ссылается на несуществующий G.class0.x[${pin.xIdx}]`);
+    assert.ok(typeof entry[0] === 'string' && entry[0].trim().length > 0, `G.class0.x[${pin.xIdx}][0] должен быть непустым`);
+    assert.ok(typeof entry[1] === 'string' && entry[1].trim().length > 0, `G.class0.x[${pin.xIdx}][1] должен быть непустым`);
+    if (entry[2]) {
+      assert.ok(typeof entry[4] === 'string' && entry[4].trim().length > 0, `G.class0.x[${pin.xIdx}][4] (текст получения предмета) должен быть непустым`);
+    }
+  });
+  const class0PinIdxs = class0Pins.map((p) => p.xIdx).sort((a, b) => a - b);
+  assert.deepEqual(class0PinIdxs, [0, 1, 2, 3, 4]);
   assert.equal(new Set(class0PinIdxs).size, class0PinIdxs.length);
 
   // Единая визуальная постановка VALE_CLASS_LAYER в class0, lesson и lesson2
@@ -392,5 +404,7 @@ test('сцена первой встречи с профессором Вейл 
   assert.equal(LOC.lesson2?.[1], 'Класс трансфигурации');
   assert.equal(DAY.vale_meet, '2 сентября, среда');
   assert.equal(DAY.class0, '2 сентября, среда');
+  assert.equal(DAY.lesson, '2 сентября, среда');
+  assert.equal(DAY.lesson2, '2 сентября, среда');
 });
 
