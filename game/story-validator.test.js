@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createStoryContext } from './story-data.js';
-import { CHARACTER_INTROS, HOTSPOTS, SCENE_CHARACTERS, SPEAKERS } from './quest-meta.js';
-import { parseDialogueBlocks } from './engine.js';
+import { CHARACTER_INTROS, CHOICE_STAGE_CUES, CLUES, HOTSPOTS, SCENE_CHARACTERS, SPEAKERS } from './quest-meta.js';
+import { parseDialogueBlocks, resolveChoiceStageCue, resolveHotspotMedia } from './engine.js';
 import {
   DEFAULT_REQUIRED_ENDINGS,
   formatReportRu,
@@ -407,4 +407,76 @@ test('сцена первой встречи с профессором Вейл 
   assert.equal(DAY.lesson, '2 сентября, среда');
   assert.equal(DAY.lesson2, '2 сентября, среда');
 });
+
+test('блок 1: очистка переходов TR, fallback p0>p1, утренние e_*>r1 и защита от перехвата pendingChoiceCue', () => {
+  const { TR, PH } = createStoryContext();
+  const appSrc = fs.readFileSync('game/app.js', 'utf8');
+
+  // 1. pr2>p0 явно разрешается в station (station.jpg) без спец-переопределения в app.js
+  assert.equal(TR['pr2>p0'][0], 'station');
+  assert.equal(PH[TR['pr2>p0'][0]], 'station.jpg');
+  assert.ok(!appSrc.includes("tk === 'pr2>p0'"), 'Избыточное переопределение tk === pr2>p0 должно быть удалено из app.js');
+
+  // 2. p0>p1 имеет fallback platform_trolley (platform_trolley.jpg), а не platform.jpg
+  assert.equal(TR['p0>p1'][0], 'platform_trolley');
+  assert.equal(PH[TR['p0>p1'][0]], 'platform_trolley.jpg');
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'platform_trolley.jpg')));
+  assert.ok(!Object.values(TR).some((entry) => entry[0] === 'p1'), 'Ни один TR не должен ссылаться на старый ключ p1');
+
+  // 3. PILLAR_PASSAGE_MONTAGE сохраняет прежний состав и порядок из 4 изображений
+  const montageMatch = appSrc.match(/const PILLAR_PASSAGE_MONTAGE = \[([\s\S]*?)\];/);
+  assert.ok(montageMatch, 'PILLAR_PASSAGE_MONTAGE должен существовать в game/app.js');
+  const montageFiles = [...montageMatch[1].matchAll(/file:\s*'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(montageFiles, [
+    'pillar_approach.jpg',
+    'pillar_sprint.jpg',
+    'pillar_portal.jpg',
+    'platform_trolley.jpg',
+  ]);
+
+  // 4. Все четыре утренних перехода e_*>r1 используют courtyard_arch (courtyard_arch.jpg)
+  for (const key of ['e_deal>r1', 'e_friends>r1', 'e_seal>r1', 'e_duel>r1']) {
+    assert.equal(TR[key][0], 'courtyard_arch', `${key} должен использовать courtyard_arch`);
+    assert.equal(PH[TR[key][0]], 'courtyard_arch.jpg');
+    assert.ok(fs.existsSync(path.resolve('Изображения', 'courtyard_arch.jpg')));
+  }
+
+  // 5. Ночной castle_eidemor.jpg продолжает использоваться через STAGE_FILE_OVERRIDES для ночных переходов/сцен
+  assert.equal(TR['train>castle'][0], 'castle');
+  assert.equal(PH.castle, 'castle.jpg');
+  assert.match(appSrc, /'castle\.jpg':\s*'castle_eidemor\.jpg'/);
+
+  // 6. Переход library>fl7 указывает на fl7 (seventh.jpeg), а ветка TR в showScene не подменяется pendingChoiceCue
+  assert.equal(TR['library>fl7'][0], 'fl7');
+  assert.equal(PH[TR['library>fl7'][0]], 'seventh.jpeg');
+  const trBranch = appSrc.match(/if \(tr && S\.tb !== id && !isRestore\) \{([\s\S]*?)hotspotLayer\.innerHTML/);
+  assert.ok(trBranch, 'Ветка TR в showScene должна присутствовать');
+  assert.ok(trBranch[1].includes('pendingChoiceCue = null;'));
+  assert.ok(!trBranch[1].includes('pendingChoiceCue?.file'), 'pendingChoiceCue не должен перехватывать фон TR');
+  assert.ok(!trBranch[1].includes('renderStageFile(pendingChoiceCue'));
+
+  // 7. Крупный план library_note.jpg доступен при непосредственном осмотре записки в библиотеке
+  const notePin = HOTSPOTS.library.find((pin) => pin.label === 'Записка на столе');
+  assert.ok(notePin, 'Точка осмотра «Записка на столе» должна существовать в HOTSPOTS.library');
+  assert.deepEqual(resolveHotspotMedia(notePin, CLUES), {
+    file: 'library_note.jpg',
+    caption: 'Сложенная записка',
+  });
+
+  // 8. CHOICE_STAGE_CUES и ветка крупных планов внутри обычных сцен (не TR) сохранены
+  assert.deepEqual(resolveChoiceStageCue('Распечатать конверт', CHOICE_STAGE_CUES), {
+    file: 'eidemor_letter.jpg',
+    caption: 'Письмо с гербом четырёх зверей',
+  });
+  assert.deepEqual(resolveChoiceStageCue('Осмотреть записку внимательно', CHOICE_STAGE_CUES), {
+    file: 'library_note.jpg',
+    caption: 'Сложенная записка',
+  });
+  assert.deepEqual(resolveChoiceStageCue('Подойти к портрету', CHOICE_STAGE_CUES), {
+    file: 'rama7.jpg',
+    caption: 'Портрет на седьмом этаже',
+  });
+  assert.ok(appSrc.includes('else if (pendingChoiceCue?.file && !isRestore)'), 'Обычные крупные планы CHOICE_STAGE_CUES должны сохраняться');
+});
+
 

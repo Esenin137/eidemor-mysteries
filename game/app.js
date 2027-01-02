@@ -1525,21 +1525,14 @@ function showScene(id, isRestore = false) {
     stagePane.classList.remove('has-intro');
     stagePane.classList.remove('is-lesson2-dim', 'is-lesson2-lit');
     audio.playPage();
-    // Separate railway station arrival (pr2>p0) from the magical platform (p1),
-    // and stage p0>p1 as a 4-beat cinematic passage through the brick pillar.
-    const trImgKey = tk === 'pr2>p0' ? 'station' : tr[0];
+    // Stage p0>p1 as a 4-beat cinematic passage through the brick pillar;
+    // keep all TR interludes showing their genuine transition artwork
+    // instead of being overridden by a preceding choice closeup cue.
+    const trImgKey = tr[0];
+    pendingChoiceCue = null;
     if (tk === 'p0>p1') {
-      baseStageImgKey = tr[0];
-      pendingChoiceCue = null;
-      playStageMontage(PILLAR_PASSAGE_MONTAGE, tr[0]);
-    } else if (tk === 'pr2>p0') {
-      // Show the genuine railway station arrival instead of the preceding wand closeup cue.
-      pendingChoiceCue = null;
-      renderStageImage(trImgKey);
-    } else if (pendingChoiceCue?.file) {
       baseStageImgKey = trImgKey;
-      renderStageFile(pendingChoiceCue.file, { fallbackKey: trImgKey, closeup: true, caption: pendingChoiceCue.caption });
-      pendingChoiceCue = null;
+      playStageMontage(PILLAR_PASSAGE_MONTAGE, trImgKey);
     } else {
       renderStageImage(trImgKey);
     }
