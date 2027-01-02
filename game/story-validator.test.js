@@ -479,4 +479,60 @@ test('блок 1: очистка переходов TR, fallback p0>p1, утре
   assert.ok(appSrc.includes('else if (pendingChoiceCue?.file && !isRestore)'), 'Обычные крупные планы CHOICE_STAGE_CUES должны сохраняться');
 });
 
+function readJpegDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  assert.equal(buf[0], 0xff, `${filePath} должен начинаться с маркера JPEG`);
+  assert.equal(buf[1], 0xd8, `${filePath} должен иметь JPEG SOI`);
+  let offset = 2;
+  while (offset + 8 < buf.length) {
+    if (buf[offset] !== 0xff) {
+      offset++;
+      continue;
+    }
+    const marker = buf[offset + 1];
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return {
+        height: buf.readUInt16BE(offset + 5),
+        width: buf.readUInt16BE(offset + 7),
+      };
+    }
+    if (marker === 0xd8 || marker === 0xd9) {
+      offset += 2;
+    } else {
+      offset += 2 + buf.readUInt16BE(offset + 2);
+    }
+  }
+  throw new Error(`Не удалось определить размеры JPEG: ${filePath}`);
+}
 
+test('блок 2: три новые переходные иллюстрации (1376×768 JPEG) подключены к s2>c2a, castle>gate и p2>comp', () => {
+  const { G, TR, PH } = createStoryContext();
+
+  const expected = [
+    ['s2>c2a', 'ice_passage_descent', 'ice_passage_descent.jpg', 'stairs'],
+    ['castle>gate', 'castle_gate_landing', 'castle_gate_landing.jpg', 'gate'],
+    ['p2>comp', 'train_boarding_transition', 'train_boarding_transition.jpg', 'train'],
+  ];
+
+  for (const [trKey, phKey, fileName, oldKey] of expected) {
+    assert.equal(TR[trKey][0], phKey, `TR["${trKey}"] должен ссылаться на "${phKey}"`);
+    assert.notEqual(TR[trKey][0], oldKey, `TR["${trKey}"] больше не должен использовать старый ключ "${oldKey}"`);
+    assert.equal(PH[phKey], fileName, `PH["${phKey}"] должен указывать на "${fileName}"`);
+    const fullPath = path.resolve('Изображения', fileName);
+    assert.ok(fs.existsSync(fullPath), `Файл ${fullPath} должен существовать`);
+    assert.deepEqual(readJpegDimensions(fullPath), { width: 1376, height: 768 }, `${fileName} должен быть строго 1376×768`);
+  }
+
+  // Старые ключи, файлы и использующие их сцены сохранены без изменений
+  assert.equal(PH.stairs, 'stairs.jpg');
+  assert.equal(PH.gate, 'gate.jpg');
+  assert.equal(PH.train, 'train.jpg');
+  assert.equal(G.c2l.i, 'stairs');
+  assert.equal(G.gate.i, 'gate');
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'stairs.jpg')));
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'gate.jpg')));
+  assert.ok(fs.existsSync(path.resolve('Изображения', 'train.jpg')));
+
+  // Счётчики не содержат дублей ключей
+  assert.equal(Object.keys(TR).length, 30);
+});
